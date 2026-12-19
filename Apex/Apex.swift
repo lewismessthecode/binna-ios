@@ -124,7 +124,8 @@ struct Dashboard: View {
             HStack {
               let missing = car.source != .demo && data.mph == nil
               if missing {
-                Label("No signal", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label("Speed unavailable", systemImage: "antenna.radiowaves.left.and.right.slash")
+                  .foregroundStyle(.secondary)
               } else if controls && car.source != .demo { Text(car.source.rawValue) }
               Spacer()
               if controls && canEdit {
@@ -184,24 +185,26 @@ struct Dashboard: View {
       }
       .gesture(
         DragGesture(minimumDistance: 30).onEnded { value in
-          guard canEdit else { return }
           let dx = value.translation.width, dy = value.translation.height
-          controls = false
-          if abs(dy) > abs(dx) * 1.2 && face.rawValue == "Bento" {
-            withAnimation(reduced ? nil : .easeOut(duration:0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
-            haptics.detent()
-            return
-          }
-          if abs(dy) > abs(dx) * 1.2 && face.rawValue == "Slipstream" {
-            let cars = GarageCar.allCases
-            let index = cars.firstIndex(of: model) ?? 0
-            withAnimation(reduced ? nil : .snappy(duration: 0.32)) {
-              model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
+          if abs(dy) > abs(dx) * 1.2 {
+            guard canEdit else { return }
+            if face.rawValue == "Bento" {
+              controls = false
+              withAnimation(reduced ? nil : .easeOut(duration: 0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
+              haptics.detent()
+            } else if face.rawValue == "Slipstream" {
+              controls = false
+              let cars = GarageCar.allCases
+              let index = cars.firstIndex(of: model) ?? 0
+              withAnimation(reduced ? nil : .snappy(duration: 0.32)) {
+                model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
+              }
+              haptics.detent()
             }
-            haptics.detent()
             return
           }
           guard abs(dx) > abs(dy) * 1.2 else { return }
+          controls = false
           let items = Face.allCases
           withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) {
             face =
@@ -280,7 +283,7 @@ struct Dashboard: View {
                 Label("Simulated speed",systemImage:"play.circle.fill").foregroundStyle(.orange)
               } else { Text(LocalizedStringKey(car.status)) }
             }
-            Section("Display") {
+            Section {
               Picker("Dashboard", selection: Binding(get: { face }, set: {
                 if $0 != face { face = $0; haptics.press() }
               })) {
@@ -322,6 +325,10 @@ struct Dashboard: View {
                   }
                 }.navigationTitle("Mount & dimming")
               } label: { Text("Mount & dimming") }
+            } header: {
+              Text("Display")
+            } footer: {
+              Text("Drivers: change dashboards only while parked. Always use your vehicle’s speedometer. Slipstream is an illustration.")
             }
 
             Section {

@@ -150,6 +150,8 @@ struct Lane: View {
   var body: some View {
     ZStack {
       FlowLane(speed: !reduced && p.distance < 0 ? (p.sample.mph ?? 0) : 0)
+        .saturation(p.sample.mph == nil ? 0 : 1)
+        .opacity(p.sample.mph == nil ? 0.28 : 1)
         .frame(width: 355, height: 400).position(x: 623, y: 200)
       // Keep the rear contact shadow attached to the vehicle across the change transition.
       ZStack(alignment: .bottom) {
@@ -171,7 +173,8 @@ struct Lane: View {
         .transition(reduced ? .opacity : .offset(y: 30).combined(with: .opacity))
         .position(x: 623, y: 204).accessibilityHidden(true)
       Text(p.speed).font(.system(size: 174, weight: .bold, design: .rounded)).monospacedDigit()
-        .tracking(-6).position(x: 244, y: 177)
+        .tracking(-6).lineLimit(1).minimumScaleFactor(0.5)
+        .frame(width: 310).position(x: 244, y: 177)
       HStack(spacing: 24) {
         if p.sample.gear != "–" { Text(p.sample.gear).foregroundStyle(ice) }
         Text(p.unit)

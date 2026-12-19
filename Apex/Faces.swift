@@ -7,14 +7,16 @@ let jade = Color(red: 0.48, green: 1, blue: 0.83)
 struct Panel: View {
   let face: Face, sample: Sample, metric: Bool, distance: Double
   var speed: String {
-    sample.mph.map { String(Int(($0 * (metric ? 1.609344 : 1)).rounded())) } ?? "–"
+    sample.mph.map { String(Int(($0 * (metric ? 1.609344 : 1)).rounded())) } ?? "––"
   }
-  var unit: String { metric ? "km/h" : "mph" }
+  var unit: String { sample.mph == nil ? " " : (metric ? "km/h" : "mph") }
   var body: some View {
     ZStack {
       face.render(self)
     }.frame(width: 900, height: 400).clipped().accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(face.rawValue), \(speed) \(unit), \(sample.gear)")
+      .accessibilityLabel(sample.mph == nil
+        ? Text("\(face.rawValue), \(String(localized: "Speed unavailable"))")
+        : Text("\(face.rawValue), \(speed) \(unit), \(sample.gear)"))
   }
   var velocity: Double { (sample.mph ?? 0) * (metric ? 1.609344 : 1) }
   var power: String { sample.power.map { "\($0)" } ?? "–" }

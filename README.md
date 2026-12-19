@@ -2,7 +2,7 @@
 
 Open Apex.xcodeproj. Select Apex, an iPhone running iOS 17 or later, and Run. For hardware choose your own development team in Signing & Capabilities.
 
-Swipe left/right while parked. Top-right sliders: theme, km/h or mph, and source. First launch is **simulated**. Select GPS outdoors to test phone speed. No fixes or stale speed → dash. Always use your vehicle instruments. Tap to toggle controls (hide after five seconds); hold to browse the gallery. Swipe vertically in Slipstream to switch rear views. Motion is illustrative. Settings → Speed source → Tesla uses the existing driver key when available. Horizon is a static landscape. Neither depicts live lanes or navigation.
+Swipe left/right to switch dashboards. If you are driving, only change dashboards while parked. Top-right sliders: theme, km/h or mph, and source. First launch is **simulated**. Select GPS outdoors to test phone speed. Missing or stale speed shows dashes, never a measured zero. Always use your vehicle instruments. Tap to toggle controls (hide after five seconds); hold to browse the gallery. Swipe vertically in Slipstream to switch rear views. Motion is illustrative. Settings → Speed source → Tesla uses the existing driver key when available. Horizon is a static landscape. Neither depicts live lanes or navigation.
 
 Tesla (experimental): before enrolling, review driver-key access. VIN is stored in local preferences; key material uses device keychain. Park, enter VIN, choose Pair new key, confirm on vehicle with physical key card, then Connect. Reconnect manually after errors. Remove the driver key via the vehicle's Locks settings before deleting Apex. The app requests drive data, not driving controls. Do not use as a primary speedometer.
 
