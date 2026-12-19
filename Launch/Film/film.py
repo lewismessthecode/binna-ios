@@ -98,9 +98,9 @@ def render(t):
   u=t-22;im=bg((0,0,0));q=out(u/.7);text('Apex',470+48*(1-q),373,gold,idx=3,tr=-22,a=out(u/.2));text('Dashboard for iPhone',752,52,tr=0,idx=10,a=out((u-.32)/.5))
  if t<22 and not 6<=t<8 and not 12<=t<13:text('DEMO',1032,17,(185,184,183),x=101,tr=4)
  return im
-if 'proof' in sys.argv:
+if __name__ == '__main__' and 'proof' in sys.argv:
  shots=[0,.7,2.7,4.8,7.6,8.2,9.3,11.8,12.6,13.2,15,16.8,18,20,23];c.imwrite('/tmp/proof.jpg',n.vstack([n.hstack([c.resize(render(t),(480,270),interpolation=c.INTER_AREA) for t in shots[i:i+3]]) for i in range(0,len(shots),3)]))
-else:
+elif __name__ == '__main__':
  enc=sp.Popen('ffmpeg -loglevel error -y -f rawvideo -pixel_format bgr24 -video_size 1920x1080 -framerate 60 -i - -c:v libx264 -threads 5 -preset veryfast -crf 14 -pix_fmt yuv420p -vf scale=out_color_matrix=bt709 -colorspace bt709 -color_primaries bt709 -color_trc bt709 /tmp/apexfilm/picture.mp4'.split(),stdin=sp.PIPE)
  for i in range(25*fps):
   f=render(i/fps);enc.stdin.write(f.tobytes())
