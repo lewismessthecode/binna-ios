@@ -1,0 +1,9 @@
+xcuserdata/
+.DS_Store
+DerivedData/
+!Apex/Assets.xcassets/AppIcon.appiconset/Apex.png
+!Preview/*.png
+
+!Apex/Bronze.png
+!Apex/Steel.png
+!Apex/Assets.xcassets/*.imageset/*.png
