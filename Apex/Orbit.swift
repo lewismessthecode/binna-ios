@@ -12,7 +12,7 @@ struct Orbit: View {
       OrbitScale(progress: velocity, limit: Int(top), active: panel.sample.mph != nil).animation(
         .easeOut(duration: 0.16), value: velocity)
       Text(panel.speed).font(.system(size: 164, weight: .bold, design: .rounded))
-        .monospacedDigit().tracking(-5).position(x: 448, y: 204)
+        .monospacedDigit().tracking(-5).speedAvailability(panel, width: 92, height: 8, tint: ice).position(x: 448, y: 204)
       label(panel.unit, 25, ice).position(x: 450, y: 298)
       label(panel.sample.gear, 45, ice).position(x: 221, y: 247)
       HStack(spacing: 3) {

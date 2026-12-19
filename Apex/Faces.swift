@@ -7,7 +7,7 @@ let jade = Color(red: 0.48, green: 1, blue: 0.83)
 struct Panel: View {
   let face: Face, sample: Sample, metric: Bool, distance: Double
   var speed: String {
-    sample.mph.map { String(Int(($0 * (metric ? 1.609344 : 1)).rounded())) } ?? "––"
+    sample.mph.map { String(Int(($0 * (metric ? 1.609344 : 1)).rounded())) } ?? "–"
   }
   var unit: String { sample.mph == nil ? " " : (metric ? "km/h" : "mph") }
   var body: some View {
@@ -20,6 +20,27 @@ struct Panel: View {
   }
   var velocity: Double { (sample.mph ?? 0) * (metric ? 1.609344 : 1) }
   var power: String { sample.power.map { "\($0)" } ?? "–" }
+}
+extension View {
+  /// Keep the live readout's layout, but draw two separate marks instead of font glyphs.
+  func speedAvailability(
+    _ panel: Panel, width: CGFloat, height: CGFloat, tint: Color = .white,
+    square: Bool = false
+  ) -> some View {
+    let available = panel.sample.mph != nil
+    return opacity(available ? 1 : 0)
+      .overlay {
+        if !available {
+          HStack(spacing: width * 0.21) {
+            ForEach(0..<2) { _ in
+              RoundedRectangle(cornerRadius: square ? 0 : 2)
+                .fill(tint.opacity(0.62))
+                .frame(width: width * 0.395, height: height)
+            }
+          }.fixedSize().accessibilityHidden(true)
+        }
+      }
+  }
 }
 let amber = Color(red: 1, green: 0.43, blue: 0.1)
 let pearl = Color(red: 1, green: 0.94, blue: 0.78)
@@ -43,7 +64,8 @@ struct Meridian: View {
       Text(panel.speed).font(.system(size: 300, weight: .heavy, design: .rounded))
         .fontWidth(.compressed).tracking(-7).monospacedDigit().foregroundStyle(standbyBlue)
         .lineLimit(1).minimumScaleFactor(0.45)
-        .frame(width: 574, height: 350).position(x: 327, y: 197)
+        .frame(width: 574, height: 350)
+        .speedAvailability(panel, width: 128, height: 10, tint: standbyBlue).position(x: 327, y: 197)
       VStack(alignment: .leading, spacing: 4) {
         Text(panel.unit).foregroundStyle(standbyBlue)
         if panel.sample.gear != "–" { Text(panel.sample.gear) }
@@ -66,6 +88,7 @@ struct Foundry: View {
       Rectangle().fill(.white.opacity(0.20)).frame(width: 780, height: 1)
         .position(x: 450, y: 310).accessibilityHidden(true)
       FoundryNumerals(value: panel.speed).frame(width: 348, height: 155)
+        .speedAvailability(panel, width: 100, height: 8, tint: steel, square: true)
         .position(x: 237, y: 164)
       Text(panel.unit).font(.system(size: 24, weight: .medium, design: .monospaced))
         .foregroundStyle(steel).position(x: 237, y: 259)
@@ -164,6 +187,7 @@ struct Bento: View {
         Text(p.speed).font(.system(size: 240, weight: .heavy, design: .rounded))
           .fontWidth(.compressed).monospacedDigit().tracking(-7).lineLimit(1).minimumScaleFactor(0.76)
           .frame(width: 396, height: 218)
+          .speedAvailability(p, width: 116, height: 9, tint: standbyBlue)
         Text(p.unit).font(.system(size: 36, weight: .semibold)).foregroundStyle(standbyBlue)
       }
       ZStack {
@@ -260,7 +284,7 @@ struct Rally: View {
           }
           var rail = Path(); rail.addLines([CGPoint(x:82,y:318),CGPoint(x:267,y:318),CGPoint(x:312,y:364),CGPoint(x:588,y:364),CGPoint(x:633,y:318),CGPoint(x:818,y:318)]); c.stroke(rail,with:.color(.orange),lineWidth:2)
         }
-        label(p.speed,158).italic().position(x:450,y:225)
+        label(p.speed,158).italic().speedAvailability(p, width: 92, height: 8, tint: .orange, square: true).position(x:450,y:225)
         label(p.unit,25,.orange).position(x:450,y:329)
         VStack { label("GEAR",19,.orange);label(p.sample.gear,68) }.position(x:175,y:228)
         VStack { label("kW",21,.orange);label(p.power,50) }.position(x:725,y:228)
@@ -294,7 +318,15 @@ struct Rally: View {
         }
       }
       Circle().fill(.black).padding(85)
-      VStack(spacing:0) { label(power ? p.power : p.speed,power ? 58 : 79).lineLimit(1).minimumScaleFactor(0.68); label(power ? "kW" : p.unit,22,.white.opacity(0.8)) }.frame(width:164)
+      VStack(spacing: 0) {
+        if power {
+          label(p.power, 58).lineLimit(1).minimumScaleFactor(0.68)
+        } else {
+          label(p.speed, 79).lineLimit(1).minimumScaleFactor(0.68)
+            .speedAvailability(p, width: 54, height: 5, tint: gold ? .yellow : .white)
+        }
+        label(power ? "kW" : p.unit, 22, .white.opacity(0.8))
+      }.frame(width: 164)
       label(power ? p.sample.gear : Date().formatted(.dateTime.hour().minute()),19,ink).offset(y:130)
     }.aspectRatio(1,contentMode:.fit)
   }

@@ -58,7 +58,7 @@ struct Chronometer: View {
         Circle().fill(.black.gradient).overlay(Circle().strokeBorder(brass.opacity(0.38), lineWidth: 1))
           .frame(width: 202,height: 202)
         Text(panel.speed).font(.system(size: 96,weight: .semibold,design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
-          .foregroundStyle(ivory).frame(width: 178).offset(y: -12)
+          .foregroundStyle(ivory).frame(width: 178).speedAvailability(panel, width: 54, height: 5, tint: ivory).offset(y: -12)
         label(panel.unit, 23, ivory).offset(y: 51)
       }.frame(width: 370, height: 370)
     }
@@ -81,7 +81,8 @@ struct Panorama: View {
           c.fill(polygon(ridge + [900,400,0,400]), with: .color([Color(red:0.34,green:0.12,blue:0.22),Color(red:0.16,green:0.07,blue:0.15),.black][i]))
         }
       }
-      Text(panel.speed).font(.system(size: 222,weight: .bold, design: .rounded)).monospacedDigit().tracking(-8).position(x:450,y:133)
+      Text(panel.speed).font(.system(size: 222,weight: .bold, design: .rounded)).monospacedDigit().tracking(-8)
+        .speedAvailability(panel, width: 110, height: 9, tint: pearl).position(x:450,y:133)
       label(panel.unit, 30, pearl).position(x:450,y:252)
       if panel.sample.gear != "–" { label(panel.sample.gear, 51).position(x:150,y:183) }
       if panel.sample.power != nil { label(panel.power + " kW", 35).position(x:745,y:183) }
