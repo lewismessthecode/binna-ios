@@ -1,0 +1,17 @@
+{
+  "caption": "Continuous instrumental score for premium electric automotive product reveal. Modern melodic progressive electronica, understated and precise, 120 BPM in D minor. One repeating memorable four-note muted analog synth motif and a deep elastic bassline across the whole piece. Starts immediately with warm filtered arpeggio, evolves into a crisp warm house kick and tight brushed percussion. Bass and arpeggio carry seamlessly into an expansive bright stereo peak. Resolve with a soft sustained tonic and short natural tail. Punchy, stylish, polished mix, not maximalist, no trailer impacts, no fake engines, no vocal chops, no voices, no abrupt stops or scene changes.",
+  "seed": 931709,
+  "lyrics": "[Instrumental]",
+  "audio_codes": "7032,14050,11714,13690,37256,23480,51552,55704,43834,14218,9923,41715,22362,55154,54120,50056,5371,19345,1787,20866,25289,19698,18658,27427,196,27096,24378,23016,15026,24881,31787,15038,12869,35924,53501,26560,10000,4928,51237,60643,13317,50766,9861,41042,63684,52544,54352,7362,44078,10406,48262,28677,63741,6147,30316,63944,21568,2166,39958,30220,15084,21566,12971,16906,46613,30948,2162,60479,42565,23582,8790,25094,11838,36406,47748,12917,13609,24836,27476,52704,24449,15289,25922,53113,2937,36754,63344,2362,31624,62401,25468,25861,19330,39848,42400,12587,25413,37251,32738,8594,30593,23914,14186,30649,23970,3978,33210,23970,41345,30657,11170,43458,43458,11170,40898,48578,11170,30658,40650,37761,52601,2976,50289,18168,26963,40704,15603,27330,17531,51276,27853,37754,21761,2172,12933,34560,3266,168,48276,12908,33427,15037,692,38210,32855,35847,35847,35847,35847,35847,35847,35847,35847,35847,35847,35847,35855,37127,35855,35847",
+  "bpm": 120,
+  "duration": 32.0,
+  "keyscale": "D minor",
+  "timesignature": "4",
+  "vocal_language": "unknown",
+  "lm_seed": 207010407,
+  "use_cot_caption": false,
+  "solver": "euler",
+  "lm_mode": "generate",
+  "output_format": "wav24",
+  "task_type": "text2music"
+}

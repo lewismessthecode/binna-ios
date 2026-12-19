@@ -20,3 +20,14 @@ ffmpeg -i "$APEX_RENDER_DIR/v2-picture.mp4" -i "$APEX_RENDER_DIR/v2-score.wav" \
 ```
 
 `cues.py` holds shared audio/picture timing for the quick cuts, tile reveals and end card. No downloaded soundtrack or effects are required.
+
+## v3 — music-led cut
+
+`Apex-Launch-v3.mp4` uses one continuous generated instrumental, with two original synthetic EV motor textures mixed underneath. No third-party track or sample is reused. The main scene boundaries follow landmarks measured in the actual score; the film is not fed back into the music generator. See `Score/` for the prompt, selected conditioning and lossless score. Generated locally using ACE-Step 1.5 via acestep.cpp (Metal, 1.7B LM, Turbo Q4_K_M). The score is intentionally not cut or tempo-warped.
+
+```sh
+python Launch/Film/grid.py
+python Launch/Film/music_cut.py
+ffmpeg -i /tmp/apexfilm/v3-picture.mp4 -i /tmp/apexfilm/v3-mix.wav \
+  -c:v copy -c:a aac -b:a 256k -movflags +faststart Launch/Film/Apex-Launch-v3.mp4
+```
