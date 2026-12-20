@@ -72,8 +72,8 @@ struct Dashboard: View {
   @AppStorage("scale") private var scale = 1.0
   @AppStorage("lift") private var lift = 0.0
   @AppStorage("dim") private var dim = 0.0
-  @State private var gallery = ProcessInfo.processInfo.arguments.contains("-showCollection")
-  @State private var settings = ProcessInfo.processInfo.arguments.contains("-previewSettings")
+  @State private var gallery = false
+  @State private var settings = false
   @State private var indicator = false
   @State private var hintID = 0
   @State private var editVIN = false
@@ -81,7 +81,6 @@ struct Dashboard: View {
   private var dotIndex: Int { face.rawValue == "Bento" ? min(max(page, 0), 2) : GarageCar.allCases.firstIndex(of:model) ?? 0 }
   @AppStorage("stackPage") private var page = 0
   @AppStorage("nightMode") private var nightMode = 0
-  @AppStorage("introSeen") private var introSeen = false
   @State private var brightness = UIScreen.main.brightness
   @State private var economical = ProcessInfo.processInfo.isLowPowerModeEnabled
   private var shade:Double {
@@ -91,72 +90,35 @@ struct Dashboard: View {
   @State private var controls = false
   @AppStorage("garageCar") private var model = GarageCar.sedan
   @State private var haptics = DashboardHaptics()
-  private var canEdit: Bool {
-    car.source == .demo || (car.sample.fresh(ProcessInfo.processInfo.systemUptime).mph ?? 0) < 0.5
-  }
+  private var canEdit: Bool { phase == .active && !car.session.motionLocked }
   @State private var confirm = false
-  @State private var start = ProcessInfo.processInfo.systemUptime
+
   var body: some View {
     GeometryReader { geo in
-      ZStack {
-        Color.black
-        TimelineView(
-          .animation(
-            minimumInterval: settings || gallery
-              ? 0.5 : (car.source == .demo ? 0.2 : 0.5),
-            paused: phase != .active)
-        ) { _ in
-          let now = ProcessInfo.processInfo.systemUptime
-          let data = car.source == .demo ? Sample.demo(now - start) : car.sample.fresh(now)
-          ZStack {
-            Panel(face: face, sample: data, metric: metric, distance: !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0)
-              .scaleEffect(min(scale, 1 - abs(lift) / 200)).offset(y: lift).overlay(
-                Color.black.opacity(shade).allowsHitTesting(false)
-              ).id(face).transition(
-                .opacity)
-            if indicator && dotCount > 0 && canEdit && !settings && !gallery {
-              VStack(spacing: 9) {
-                ForEach(0..<dotCount,id: \.self) { n in
-                  Circle().fill(.white.opacity(n == dotIndex ? 1 : 0.32)).frame(width:7,height:7)
-                }
-              }.position(x:838,y:200).allowsHitTesting(false).accessibilityHidden(true)
-            }
-            HStack {
-              let missing = car.source != .demo && data.mph == nil
-              if missing {
-                Label("Speed unavailable", systemImage: "antenna.radiowaves.left.and.right.slash")
-                  .foregroundStyle(.secondary)
-              } else if controls && car.source != .demo { Text(car.source.rawValue) }
-              Spacer()
-              if controls && canEdit {
-              Button {
-                controls = false; gallery = true; haptics.press()
-              } label: {
-                Image(systemName: "square.grid.2x2").font(.system(size: 21, weight: .semibold)).frame(
-                  width: 52, height: 52
-                ).contentShape(Rectangle())
-              }.accessibilityLabel("Instruments")
-              Button {
-                controls = false; settings = true; haptics.press()
-              } label: {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 21, weight: .semibold)).frame(
-                  width: 52, height: 52
-                ).contentShape(Rectangle())
-              }.accessibilityLabel("Settings")
-            }
-            }.buttonStyle(.plain).padding(.leading, 88).padding(.trailing, 73).font(
-              .system(size: 17, weight: .bold, design: .rounded)
-            ).foregroundStyle(Color.white.opacity(0.94)).offset(y: -166)
-          }.frame(width: 900, height: 400).foregroundStyle(.white)
-            .scaleEffect(min(geo.size.width / 900, geo.size.height / 400))
-            .frame(width: geo.size.width, height: geo.size.height)
-            .onChange(of: canEdit) { _, allowed in
-              if !allowed { controls = false; gallery = false; settings = false; confirm = false }
-            }
+      TimelineView(.animation(minimumInterval: 0.2, paused: phase != .active)) { _ in
+        let now = ProcessInfo.processInfo.systemUptime
+        let screen = car.session.screen(at: now)
+        ZStack {
+          if screen == .waiting {
+            ConnectionLobby(source: car.source, status: car.status, model: model,
+                            pairing: car.pairing, settings: openSettings,
+                            demo: { if canEdit && car.beginDemo() { haptics.press() } },
+                            gps: selectGPS)
+              .disabled(!canEdit)
+              .transition(.opacity)
+          } else {
+            instruments(screen, data: car.session.reading(at: now))
+              .transition(.opacity)
+          }
         }
-      }.contentShape(Rectangle())
-      .onTapGesture { if canEdit { controls.toggle(); hintID += 1 } }
-      .onLongPressGesture { if canEdit && !gallery { controls = false; gallery = true; haptics.press() } }
+        .frame(width: 900, height: 400)
+        .foregroundStyle(.white)
+        .animation(reduced ? nil : .easeInOut(duration: 0.28), value: screen == .waiting)
+        .overlay(Color.black.opacity(shade).allowsHitTesting(false).accessibilityHidden(true))
+        .scaleEffect(min(geo.size.width / 900, geo.size.height / 400))
+        .frame(width: geo.size.width, height: geo.size.height)
+      }
+      .background(.black)
       .task(id:hintID) {
         indicator = true
         do { try await Task.sleep(for:.seconds(3)) } catch { return }
@@ -173,8 +135,6 @@ struct Dashboard: View {
         }
         let old = UserDefaults.standard.string(forKey:"face")
         if old == "Tempo" || old == "Dusk" { page = old == "Tempo" ? 1 : 2; face = Face.allCases[0] }
-        if !introSeen && car.source == .demo && car.vin.isEmpty { settings = true }
-        introSeen = true
       }
       .onChange(of: model) { hintID += 1 }
       .onChange(of: gallery) { if !gallery { hintID += 1 } }
@@ -183,37 +143,6 @@ struct Dashboard: View {
         try? await Task.sleep(for: .seconds(5))
         if !Task.isCancelled && !UIAccessibility.isVoiceOverRunning { controls = false }
       }
-      .gesture(
-        DragGesture(minimumDistance: 30).onEnded { value in
-          let dx = value.translation.width, dy = value.translation.height
-          if abs(dy) > abs(dx) * 1.2 {
-            guard canEdit else { return }
-            if face.rawValue == "Bento" {
-              controls = false
-              withAnimation(reduced ? nil : .easeOut(duration: 0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
-              haptics.detent()
-            } else if face.rawValue == "Slipstream" {
-              controls = false
-              let cars = GarageCar.allCases
-              let index = cars.firstIndex(of: model) ?? 0
-              withAnimation(reduced ? nil : .snappy(duration: 0.32)) {
-                model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
-              }
-              haptics.detent()
-            }
-            return
-          }
-          guard abs(dx) > abs(dy) * 1.2 else { return }
-          controls = false
-          let items = Face.allCases
-          withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) {
-            face =
-              items[
-                ((items.firstIndex(of: face) ?? 0) + items.count
-                  + (value.translation.width < 0 ? 1 : -1)) % items.count]
-          }
-          haptics.press()
-        })
     }.ignoresSafeArea().statusBarHidden().persistentSystemOverlays(.hidden)
       .onChange(of: phase, initial: true) { _, p in
         if p != .active { controls = false; haptics.suspend() }
@@ -221,20 +150,22 @@ struct Dashboard: View {
         if p == .active {
           haptics.prepare()
           hintID += 1
-          if car.status.isEmpty { car.choose(car.source) }
+          car.resume()
         } else if p == .background {
+          closeOverlays()
           car.stop()
         }
       }
+      .onChange(of: car.session.motionLocked) { _, locked in
+        if locked { closeOverlays() }
+      }
       .onReceive(NotificationCenter.default.publisher(for: OpenDash.showDashboard)) { _ in
-        controls = false
-        confirm = false
-        gallery = false
-        settings = false
+        closeOverlays()
+        car.endDemo()
       }
       .sheet(isPresented: $gallery) {
         CollectionView(face: Binding(get: { face }, set: { newFace in
-          guard newFace != face else { return }
+          guard canEdit, newFace != face else { return }
           face = newFace
           haptics.press()
         }), metric: metric)
@@ -243,34 +174,32 @@ struct Dashboard: View {
         NavigationStack {
           Form {
             Section("Speed source") {
-              Picker("Source", selection: Binding(get: { car.source }, set: { if $0 != car.source { car.choose($0); haptics.detent() } })) {
+              Picker("Source", selection: Binding(get: { car.source }, set: { if canEdit && $0 != car.source { car.choose($0); haptics.detent() } })) {
                 ForEach(Source.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
               }.pickerStyle(.segmented)
               if car.source == .tesla {
                 if !car.valid || editVIN {
-                  TextField("17-character VIN",text:$car.vin).textInputAutocapitalization(.characters).autocorrectionDisabled().privacySensitive()
-                    .onChange(of:car.vin) { _, value in
-                      car.pauseTesla(); car.vin = value.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()
-                    }
+                  TextField("17-character VIN", text: Binding(get: { car.vin }, set: car.updateVIN))
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled().privacySensitive()
                   Text("VIN · Controls → Software").font(.footnote).foregroundStyle(.secondary)
                 } else {
                   Button { editVIN = true } label: { LabeledContent("VIN",value:"••••  " + String(car.vin.suffix(4))) }
                 }
                 if car.valid && !editVIN {
-                  if !car.status.isEmpty {
-                    Label(LocalizedStringKey(car.status), systemImage: car.status == "Connected" ? "checkmark.circle.fill" : "antenna.radiowaves.left.and.right")
-                      .foregroundStyle(car.status == "Connected" ? Color.mint : Color.secondary)
+                  if let status = car.status {
+                    Label(LocalizedStringKey(status.rawValue), systemImage: status == .connected ? "checkmark.circle.fill" : "antenna.radiowaves.left.and.right")
+                      .foregroundStyle(status == .connected ? Color.mint : Color.secondary)
                   }
                   if car.pairing {
-                    if car.status == "Confirm in car with key card, then tap Connect" {
-                      Button("Connect") { car.select(.tesla) }
+                    if car.status == .confirmKey {
+                      Button("Connect") { car.connectTesla() }
                     }
                     Button("Cancel pairing") { car.pauseTesla() }
                   } else if car.canDisconnect {
                     Button("Disconnect") { car.pauseTesla() }
                   } else {
-                    if car.status != "Pair this phone first" {
-                      Button("Connect with existing key") { car.select(.tesla) }
+                    if car.status != .needsKey {
+                      Button("Connect with existing key") { car.connectTesla() }
                     }
                     Button("Pair a new driver key") { confirm = true }
                   }
@@ -279,9 +208,14 @@ struct Dashboard: View {
                 } else if !car.vin.isEmpty {
                   Text("Use 17 letters and digits, excluding I, O and Q.").foregroundStyle(.orange)
                 }
-              } else if car.source == .demo {
-                Label("Simulated speed",systemImage:"play.circle.fill").foregroundStyle(.orange)
-              } else { Text(LocalizedStringKey(car.status)) }
+              } else if let status = car.status {
+                Text(LocalizedStringKey(status.rawValue))
+                if status == .gpsPermission {
+                  Button("Open iPhone Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                  }
+                }
+              }
             }
             Section {
               Picker("Dashboard", selection: Binding(get: { face }, set: {
@@ -365,7 +299,7 @@ struct Dashboard: View {
           }
           .alert("Add a driver key?", isPresented: $confirm) {
             Button("Cancel", role: .cancel) {}
-            Button("Request pairing") { car.select(.tesla, enroll: true) }
+            Button("Request pairing") { car.connectTesla(enroll: true) }
           } message: {
             Text(
               "This adds a driver key, not read-only access. While parked, approve on the vehicle touchscreen with your physical key card."
@@ -374,6 +308,117 @@ struct Dashboard: View {
         }
       }
   }
+
+  private func closeOverlays() {
+    controls = false
+    confirm = false
+    gallery = false
+    settings = false
+    editVIN = false
+  }
+
+  private func openSettings() {
+    guard canEdit else { return }
+    controls = false
+    settings = true
+    haptics.press()
+  }
+
+  private func selectGPS() {
+    guard canEdit, car.source != .gps else { return }
+    car.choose(.gps)
+    haptics.detent()
+  }
+
+  private func openGallery() {
+    guard canEdit else { return }
+    controls = false
+    gallery = true
+    haptics.press()
+  }
+
+  private func instruments(_ screen: DriveSession.Screen, data: Sample) -> some View {
+    ZStack {
+      Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0)
+        .scaleEffect(min(scale, 1 - abs(lift) / 200)).offset(y: lift)
+        .id(face).transition(.opacity)
+      if indicator && dotCount > 0 && canEdit && !settings && !gallery {
+        VStack(spacing: 9) {
+          ForEach(0..<dotCount, id: \.self) { n in
+            Circle().fill(.white.opacity(n == dotIndex ? 1 : 0.32)).frame(width: 7, height: 7)
+          }
+        }.position(x: 838, y: 200).allowsHitTesting(false).accessibilityHidden(true)
+      }
+      HStack(spacing: 4) {
+        switch screen {
+        case .interrupted:
+          Text(car.source == .tesla ? LocalizedStringKey("Connection lost") : "GPS signal lost")
+            .foregroundStyle(.white.opacity(0.66))
+        case .demo:
+          Text("Simulated speed").foregroundStyle(.white.opacity(0.76))
+        case .live:
+          if controls { Text(car.source.rawValue) }
+        case .waiting:
+          EmptyView()
+        }
+        Spacer()
+        if screen == .demo {
+          Button("Exit Demo") {
+            closeOverlays()
+            car.endDemo()
+            haptics.detent()
+          }.padding(.horizontal, 14).frame(minHeight: 52).contentShape(Rectangle())
+        }
+        if controls && canEdit {
+          Button(action: openGallery) {
+            Image(systemName: "square.grid.2x2").font(.system(size: 21, weight: .semibold))
+              .frame(width: 52, height: 52).contentShape(Rectangle())
+          }.accessibilityLabel("Instruments")
+          Button(action: openSettings) {
+            Image(systemName: "slider.horizontal.3").font(.system(size: 21, weight: .semibold))
+              .frame(width: 52, height: 52).contentShape(Rectangle())
+          }.accessibilityLabel("Settings")
+        }
+      }.buttonStyle(.plain).padding(.leading, 88).padding(.trailing, 73)
+        .font(.system(size: 17, weight: .semibold)).offset(y: -166)
+    }
+    .contentShape(Rectangle())
+    .onTapGesture { if canEdit { controls.toggle(); hintID += 1 } }
+    .onLongPressGesture { openGallery() }
+    .gesture(
+      DragGesture(minimumDistance: 30).onEnded { value in
+        guard phase == .active, car.session.screen(at: ProcessInfo.processInfo.systemUptime) != .waiting else { return }
+        let dx = value.translation.width, dy = value.translation.height
+        if abs(dy) > abs(dx) * 1.2 {
+          guard canEdit else { return }
+          if face.rawValue == "Bento" {
+            controls = false
+            withAnimation(reduced ? nil : .easeOut(duration: 0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
+            haptics.detent()
+          } else if face.rawValue == "Slipstream" {
+            controls = false
+            let cars = GarageCar.allCases
+            let index = cars.firstIndex(of: model) ?? 0
+            withAnimation(reduced ? nil : .snappy(duration: 0.32)) {
+              model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
+            }
+            haptics.detent()
+          }
+          return
+        }
+        guard abs(dx) > abs(dy) * 1.2 else { return }
+        controls = false
+        let items = Face.allCases
+        withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) {
+          face =
+            items[
+              ((items.firstIndex(of: face) ?? 0) + items.count
+                + (value.translation.width < 0 ? 1 : -1)) % items.count]
+        }
+        haptics.press()
+      })
+  }
+
 }
 
 private struct StartGuide: View {
@@ -387,7 +432,7 @@ private struct StartGuide: View {
         Label(zh ? "也可选择 NFC → 扫描空白标签，命名后添加同一操作。先靠近手机顶部测试，再贴到支架上沿。" : "Alternatively choose NFC, scan a blank tag, name it and add the same action. Test near the top of the phone before sticking it to the mount.",systemImage:"wave.3.right.circle.fill")
         ShortcutsLink()
       } footer: {
-        Text(zh ? "解锁后再连接。仪表会沿用上次的样式和数据源，包括模拟模式。" : "Unlock before connecting. Apex keeps the last dashboard and speed source, including Demo.")
+        Text(zh ? "解锁后再连接。仪表会沿用上次的样式和实时速度来源。" : "Unlock before connecting. Apex keeps the last dashboard and live speed source.")
       }
       Section(zh ? "放上支架时启动" : "Start on the mount") {
         Text(zh ? "也可以在支架贴 NFC 标签，用扫描标签替代蓝牙触发。若改用充电器触发，在家充电也会启动。" : "Scan an NFC tag on your mount instead of using Bluetooth. A charger trigger also runs when you charge at home.")

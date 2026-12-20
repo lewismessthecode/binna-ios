@@ -75,4 +75,3 @@ a=tile((x3,284,438,465),(9,9,10),(34,30,27),(.56,.45));p=capture('Cyber');w,h=p.
 a=tile((x3,763,438,253),(12,11,7),(47,36,13),(.28,.51));a[1].polygon([(59*S,96*S),(59*S,140*S),(96*S,118*S)],fill=YELLOW);label(a,'Demo mode',263,110,38,IVORY,1);label(a,'Try it without a car',263,157,22,MUTED);stamp(a)
 label((canvas,ImageDraw.Draw(canvas)), 'SIMULATED UI   /   NOT AFFILIATED WITH TESLA',960,1047,14,MUTED,10)
 canvas.save(P/'Apex-Bento-4K.png',optimize=True)
-canvas.resize((1920,1080),Image.Resampling.LANCZOS).save(P/'Apex-Bento.jpg',quality=94,subsampling=0)

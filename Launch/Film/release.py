@@ -1,5 +1,5 @@
 """Frame-accurate second cut. Run from the repository root after grid.py."""
-import math, os, subprocess as sp, sys
+import math
 from pathlib import Path
 import cv2 as c
 import numpy as n
@@ -54,12 +54,3 @@ def render(t):
     f.text('Tesla Dashboard for iPhone',716,59,idx=10,tr=-2,a=f.out((u-.11)/.42))
     f.text('INDEPENDENT IPHONE APP  /  NOT AFFILIATED WITH TESLA',988,18,(174,174,177),idx=10,tr=3,a=f.out((u-.6)/.5))
     return f.im
-
-if __name__=='__main__':
-    if '--proof' in sys.argv:
-        ts=[0,1.3,2.5,4.8,7.6,8.2,13.4,16.8,18.3,20.3,21.6,22.33,22.9,24,27.8]
-        out=[c.resize(render(t),(480,270),interpolation=c.INTER_AREA) for t in ts];c.imwrite('/tmp/apex-v2-proof.jpg',n.vstack([n.hstack(out[i:i+3]) for i in range(0,len(out),3)]));raise SystemExit
-    cache=Path(os.getenv('APEX_RENDER_DIR','/tmp/apexfilm'));cache.mkdir(parents=True,exist_ok=True)
-    enc=sp.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pixel_format','bgr24','-video_size','1920x1080','-framerate',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-crf','14','-threads','5','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',str(cache/'v2-picture.mp4')],stdin=sp.PIPE)
-    for i in range(FPS*DURATION):enc.stdin.write(render(i/FPS).tobytes())
-    enc.stdin.close();assert enc.wait()==0

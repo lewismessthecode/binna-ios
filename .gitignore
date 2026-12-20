@@ -1,9 +1,14 @@
+# Local Xcode and simulator output
 xcuserdata/
-.DS_Store
 DerivedData/
-!Apex/Assets.xcassets/AppIcon.appiconset/Apex.png
-!Preview/*.png
+.build/
+*.xcresult
+/Apex-Simulator.zip
+/Preview/NoSpeed/
+/Preview/NoSpeed.zip
 
-!Apex/Bronze.png
-!Apex/Steel.png
-!Apex/Assets.xcassets/*.imageset/*.png
+# Local tooling output
+.DS_Store
+__pycache__/
+*.pyc
+.venv/

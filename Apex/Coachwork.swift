@@ -58,10 +58,14 @@ struct Instrument: View {
         if bronze {
           Circle().fill(.black.gradient).frame(width: 166, height: 166).overlay(
             Circle().stroke(.white.opacity(0.16)))
-          Text(power ? p.power : p.speed).font(
+          let reading = Text(power ? p.power : p.speed).font(
             .system(size: power ? 56 : 85, weight: .semibold, design: .rounded)
           ).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
-            .foregroundStyle(.white).frame(width: 150).offset(y: -9)
+            .foregroundStyle(.white).frame(width: 150)
+          Group {
+            if power { reading }
+            else { reading.speedAvailability(p, width: 54, height: 5, tint: pearl) }
+          }.offset(y: -9)
           label(power ? "kW" : p.unit, 21, pearl).offset(y: 46)
         } else {
           label(power ? "kW" : p.unit, 21, ink).offset(y: 73)
@@ -113,6 +117,7 @@ struct Twins: View {
         label(p.sample.gear, 24, .white.opacity(0.83))
         Text(p.speed).font(.system(size: 81, weight: .semibold)).fontWidth(.condensed)
           .monospacedDigit().lineLimit(1).minimumScaleFactor(0.48).frame(width: 164, height: 96)
+          .speedAvailability(p, width: 52, height: 5, tint: .white)
         label(p.unit, 20, .white.opacity(0.72))
         Rectangle().fill(.white.opacity(0.18)).frame(width: 74, height: 1).padding(.vertical, 6)
         label(p.power + " kW", 20, .white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.6)
@@ -174,7 +179,7 @@ struct Lane: View {
         .position(x: 623, y: 204).accessibilityHidden(true)
       Text(p.speed).font(.system(size: 174, weight: .bold, design: .rounded)).monospacedDigit()
         .tracking(-6).lineLimit(1).minimumScaleFactor(0.5)
-        .frame(width: 310).position(x: 244, y: 177)
+        .frame(width: 310).speedAvailability(p, width: 96, height: 8).position(x: 244, y: 177)
       HStack(spacing: 24) {
         if p.sample.gear != "–" { Text(p.sample.gear).foregroundStyle(ice) }
         Text(p.unit)
@@ -210,8 +215,8 @@ struct Ribbon: View {
           )
         }
       }.shadow(color: pearl, radius: 9)
-      Text(p.speed).font(.system(size: 175, weight: .semibold, design: .rounded)).monospacedDigit().position(
-        x: 449, y: 189)
+      Text(p.speed).font(.system(size: 175, weight: .semibold, design: .rounded)).monospacedDigit()
+        .speedAvailability(p, width: 96, height: 8, tint: pearl).position(x: 449, y: 189)
       label(p.unit, 25, pearl).position(x: 450, y: 286)
       HStack(spacing: 25) {
         ForEach(["P", "R", "N", "D"], id: \.self) { g in
