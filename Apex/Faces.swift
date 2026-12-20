@@ -1,7 +1,6 @@
 import SwiftUI
 
 let ice = Color(red: 0.61, green: 0.93, blue: 1)
-let ember = Color(red: 1, green: 0.33, blue: 0.13)
 let jade = Color(red: 0.48, green: 1, blue: 0.83)
 
 struct Panel: View {

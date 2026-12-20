@@ -144,7 +144,6 @@ import TeslaBLE
           status = .waitingForData
           var unknownGearStops = 0
           while !Task.isCancelled {
-            let sent = ProcessInfo.processInfo.systemUptime
             let requestedAt = ProcessInfo.processInfo.systemUptime
             let state = try await car.fetchDrive()
             try Task.checkCancellation()

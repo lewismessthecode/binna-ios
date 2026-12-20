@@ -15,9 +15,7 @@
 "Speed unavailable" = "暂无车速";
 "Drivers: change dashboards only while parked. Always use your vehicle’s speedometer. Slipstream is an illustration." = "驾驶员请在停车后切换仪表。车速始终以原车仪表为准。Slipstream 仅为示意动画。";
 "Test haptics" = "测试触感";
-"Swipe vertically for widgets" = "上下滑动切换组件";
 "Vehicle illustration" = "展示车型";
-"Display car only · Swipe vertically in Slipstream" = "仅用于展示 · 在 Slipstream 上下滑动换车";
 "Height" = "高度";
 "Size" = "大小";
 "Dim" = "额外调暗";

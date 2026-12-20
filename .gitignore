@@ -12,3 +12,7 @@ DerivedData/
 __pycache__/
 *.pyc
 .venv/
+
+# Optional Blender export and editor backups
+/Cybertruck.blend
+*.blend[0-9]*

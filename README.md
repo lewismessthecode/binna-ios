@@ -33,3 +33,9 @@ In Shortcuts, create a personal automation triggered by connecting to the car’
 - Run the session regression checks on macOS: `swiftc Apex/DriveSession.swift Tests/DriveSessionChecks.swift -o /tmp/apex-session-check && /tmp/apex-session-check`.
 - Register instruments in `Apex/Catalog.swift` with stable IDs. Design for the shared 900 × 400 `Panel` in `Apex/Faces.swift`. Use `speedAvailability` for missing speed and `unit` for the speed unit. Do not invent data for unavailable channels.
 - Slipstream uses pre-rendered sprites, not live 3D. Cybertruck has separate dashboard and rear-view renders. Grand Prix F1 is an adaptation of Qvist_designs’ licensed concept, not a Ferrari team car. See [Third-party notices](ThirdPartyNotices.txt) and [artwork tools](Tools/) for sources and reproduction details.
+
+## Reproducing artwork
+
+Run `blender --background --python Tools/Cybertruck.py -- --save-model` from the repository root with Blender 4.3 and ImageMagick available. This writes the editable `Cybertruck.blend` locally and replaces both Cyber and Slipstream renders. Review both angles before committing the script and renders together.
+
+The `Preview/` captures are inputs to the [launch production scripts](Launch/Film/README.md), not a live gallery of the latest app. Keep ad hoc simulator captures outside the checkout.

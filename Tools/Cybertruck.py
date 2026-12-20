@@ -1,5 +1,7 @@
 """Generate Apex's Cybertruck illustration with Blender Python 4.3 and ImageMagick.
-Run from the project root. No external geometry or textures are used.
+From the project root: blender --background --python Tools/Cybertruck.py
+Append -- --save-model to also export Cybertruck.blend for editing.
+No external geometry or textures are used.
 """
 import bpy as b
 from math import pi
