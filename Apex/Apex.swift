@@ -100,7 +100,7 @@ struct Dashboard: View {
         let screen = car.session.screen(at: now)
         ZStack {
           if screen == .waiting {
-            ConnectionLobby(source: car.source, status: car.status, model: model,
+            ConnectionLobby(source: car.source, status: car.status,
                             pairing: car.pairing, settings: openSettings,
                             demo: { if canEdit && car.beginDemo() { haptics.press() } },
                             gps: selectGPS)
@@ -233,10 +233,10 @@ struct Dashboard: View {
               }
               if face.rawValue == "Slipstream" {
                 Picker("Vehicle illustration", selection: Binding(get: { model }, set: {
-                  if $0 != model { model = $0; haptics.detent() }
+                  if canEdit && $0 != model { model = $0; haptics.detent() }
                 })) {
-                  ForEach(GarageCar.allCases,id: \.self) { Text($0.name).tag($0) }
-                }.pickerStyle(.menu)
+                  ForEach(GarageCar.allCases, id: \.self) { Text($0.name).tag($0) }
+                }.pickerStyle(.menu).disabled(!canEdit)
               }
               Picker("Speed", selection: $metric) {
                 Text("km/h").tag(true)
@@ -286,8 +286,16 @@ struct Dashboard: View {
                 Section("Artwork") {
               Link("Tesla 2018 Model 3 · Ameer Studio", destination: URL(string: "https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f")!)
               Text("CC BY 4.0 · Adapted materials and studio render.").font(.footnote)
-              Text("Car Concept · Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH. Modified materials and rendered for Apex.").font(.footnote)
-              Link("Car Concept source", destination: URL(string: "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept")!)
+              Link("2021 Model Y · 763468712", destination: URL(string: "https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970")!)
+              Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
+              Link("Yellow 911 study · WillItBlender", destination: URL(string: "https://willitblender.dev/assets/631920c3-eed7-415e-a7b6-c936a14dd682")!)
+              Text("CC0 1.0 · Repainted, debadged and rendered for Apex.").font(.footnote)
+              Link("1975 911 Turbo · Karol Miklas", destination: URL(string: "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e")!)
+              Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
+              Link("Countach LP500S · SDC Performance, wheels by Lexyc16", destination: URL(string: "https://sketchfab.com/3d-models/lamborghini-countach-lp500s-special-500k-views-32e9ee8d129e4c2992e1753b4fc3094c")!)
+              Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
+              Link("Stratos HF · James Slater", destination: URL(string: "https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547")!)
+              Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
               Link("F1 2026 concept · Qvist_designs", destination: URL(string: "https://sketchfab.com/3d-models/f1-2026-concept-polygon-model-ea3bde709b1e4dc9b0ec8557d106ed42")!)
               Text("CC BY 4.0 · Assembly adaptation via filan214. Repainted and rendered for Slipstream.").font(.footnote)
               Link("CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)

@@ -23,13 +23,17 @@ for material in b.data.materials:
         continue
     name = material.name.lower()
     original = shader.inputs['Base Color'].default_value[:]
-    red = original[0] > 0.3 or 'rear wing' in name
+    red = original[0] > 0.3 and 'wing' not in name and 'wheel' not in name
     tire = 'wheel' in name
-    if red:
-        shader.inputs['Base Color'].default_value = (.39,.004,.009,1)
+    if 'wing' in name:
+        shader.inputs['Base Color'].default_value = (.022,.023,.026,1)
+        shader.inputs['Metallic'].default_value = .24
+        shader.inputs['Roughness'].default_value = .38
+    elif red:
+        shader.inputs['Base Color'].default_value = (.32,.002,.004,1)
         shader.inputs['Metallic'].default_value = .22
-        shader.inputs['Roughness'].default_value = .255
-        shader.inputs['Coat Weight'].default_value = .38
+        shader.inputs['Roughness'].default_value = .29
+        shader.inputs['Coat Weight'].default_value = .18
         shader.inputs['Coat Roughness'].default_value = .2
     elif tire:
         shader.inputs['Base Color'].default_value = (.014,.014,.015,1)
@@ -49,22 +53,22 @@ def aim(o, target):
     o.rotation_euler = (Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 
 for loc, power, w, h, color in [
-    ((2,-3,5.5),1600,5,2.6,(1,.90,.83)),
-    ((-3,2.5,4.5),1550,4,2,(.74,.83,1)),
-    ((5,3,2.7),590,3,2.3,(1,.94,.89)),
+    ((2,-3,5.5),930,5,2.6,(1,.90,.83)),
+    ((-3,2.5,4.5),970,4,2,(.74,.83,1)),
+    ((5,3,2.7),380,3,1.2,(1,.94,.89)),
     ((0,0,6),590,4,1.4,(1,1,1)),
 ]:
     b.ops.object.light_add(type='AREA',location=loc)
     o = b.context.object; aim(o,(0,0,.45)); o.data.energy=power; o.data.color=color
     o.data.shape='RECTANGLE'; o.data.size=w; o.data.size_y=h
 
-b.ops.object.camera_add(location=(9.5, 0, 4.65))
+b.ops.object.camera_add(location=(9.5, 0, 2.7))
 s.camera = b.context.object
 s.camera.data.lens = 59
-aim(s.camera,(.05,0,.38))
+aim(s.camera,(.05,0,.42))
 s.view_settings.view_transform = 'Khronos PBR Neutral'
-s.view_settings.exposure = -.18
-s.render.engine='CYCLES'; s.cycles.samples=32; s.cycles.use_denoising=True
+s.view_settings.exposure = -.94
+s.render.engine='CYCLES'; s.cycles.samples=48; s.cycles.use_denoising=True
 s.render.resolution_x=1220; s.render.resolution_y=1040; s.render.film_transparent=True
 name='GrandPrix'
 folder=Path('Apex/Assets.xcassets')/(name+'.imageset'); folder.mkdir(exist_ok=True)
