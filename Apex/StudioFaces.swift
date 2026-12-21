@@ -378,7 +378,15 @@ struct MotionStudioFace: View {
   let panel: Panel
   let style: Style
   @State private var motion = OpticalMotion()
-  private var level: Double { min(1, max(0, (panel.sample.mph ?? 0) / 76)) }
+  private static let warpGain = 0.34
+  private var level: Double {
+    let mph = max(0, panel.sample.mph ?? 0)
+    guard style == .warp else { return min(1, mph / 76) }
+    // Integrate the higher rate in OpticalMotion, never multiply elapsed phase by live speed.
+    let kmh = mph * 1.609344
+    let ramp = min(1, max(0, (kmh - 120) / 20))
+    return min(1, kmh / 120) + Self.warpGain * ramp * ramp * (3 - 2 * ramp)
+  }
   private var animates: Bool { panel.distance < 0 && level > 0 }
   private var missing: Bool { panel.sample.mph == nil }
 
@@ -390,7 +398,7 @@ struct MotionStudioFace: View {
           artwork(phase: f.phase, speed: f.speed, boost: f.boost)
         }
       } else {
-        artwork(phase: 1.56, speed: level, boost: 0)
+        artwork(phase: 1.56, speed: min(1, level), boost: 0)
       }
       if style == .windtunnel {
         StudioSpeed(panel: panel, x: 233, y: 175, size: 166, unitY: 275, width: 322, weight: .semibold)
@@ -433,7 +441,8 @@ struct MotionStudioFace: View {
   private struct Star {
     let dx: Double, dy: Double, offset: Double, rate: Double, tone: Double, mass: Double
   }
-  private static let stars = (0..<174).map { i in
+  private static let baseCount = 174
+  private static let stars = (0..<(baseCount + 210)).map { i in
     func random(_ j: Int) -> Double {
       let n = sin(Double(i * 6 + j + 1) * 71.719) * 43758.5453
       return n - floor(n)
@@ -443,7 +452,9 @@ struct MotionStudioFace: View {
                 tone: random(3), mass: random(4))
   }
 
-  private func warp(_ c: GraphicsContext, _ phase: Double, _ speed: Double, _ boost: Double) {
+  private func warp(_ c: GraphicsContext, _ phase: Double, _ rate: Double, _ boost: Double) {
+    let speed = min(1, rate)
+    let surge = min(1, max(0, (rate - 1) / Self.warpGain))
     let copper = Color(red: 0.94, green: 0.33, blue: 0.22)
     let amber = Color(red: 0.99, green: 0.65, blue: 0.39)
     let silver = Color(red: 1, green: 0.927, blue: 0.85)
@@ -453,18 +464,29 @@ struct MotionStudioFace: View {
     func legibility(at point: CGPoint) -> Double {
       // Reduce the optical energy of the rays themselves, with no mask edge or backing plate.
       let x = (point.x - 450) / 188, y = (point.y - 197) / 107
-      return 1 - drive * 0.83 * exp(-(x * x + y * y))
+      let base = 1 - drive * 0.83 * exp(-(x * x + y * y))
+      guard surge > 0 else { return base }
+      let dx = max(0, abs(point.x - 450) - 155) / 86
+      let dy = max(0, abs(point.y - 198) - 90) / 54
+      return base * (1 - surge * 0.94 * exp(-(dx * dx + dy * dy)))
     }
     let stretch = pow(speed, 1.86)
-    for star in Self.stars {
+    // The additional layer is fine copper spray, not another layer of white highlights.
+    let count = surge > 0 ? Self.stars.count : Self.baseCount
+    for i in 0..<count {
+      let star = Self.stars[i]
+      let extra = i >= Self.baseCount
       let q = star.offset + phase * star.rate * 0.79
       let z = q - floor(q)
       let radius = 22 + 918 * z * z
       let head = CGPoint(x: focus.x + star.dx * radius, y: focus.y + star.dy * radius)
-      let alpha = (0.23 + star.mass * 0.68) * pow(sin(.pi * z), 1.36) * (0.39 + 0.61 * drive)
-      let color = star.tone > 0.38 ? silver : star.tone > 0.16 ? copper : amber
-      let extent = (1.3 + stretch * 367 + boost * 137) * (0.32 + star.mass * 0.68) * z
-      let tip = 0.62 + star.mass * (1.02 + stretch * 0.86)
+      let energy = (0.23 + star.mass * 0.68) * pow(sin(.pi * z), 1.36) * (0.39 + 0.61 * drive)
+      let alpha = energy * (extra ? surge * 0.74 : 1)
+      let color = extra ? (star.tone > 0.73 ? amber : copper)
+                        : (star.tone > 0.38 ? silver : star.tone > 0.16 ? copper : amber)
+      let length = (1.3 + stretch * 367 + boost * 137 + surge * 78) * (0.32 + star.mass * 0.68) * z
+      let extent = min(radius, length)
+      let tip = extra ? 0.65 + star.mass * 0.84 : 0.62 + star.mass * (1.02 + stretch * 0.86)
       if extent < 3.3 {
         c.fill(Path(ellipseIn: CGRect(x: head.x, y: head.y, width: tip, height: tip)),
                with: .color(color.opacity(alpha * legibility(at: head))))
@@ -478,7 +500,7 @@ struct MotionStudioFace: View {
           }
           return .linearGradient(Gradient(stops: stops), startPoint: tail, endPoint: head)
         }
-        if stretch > 0.36 && star.mass > 0.72 {
+        if !extra && stretch > 0.36 && star.mass > 0.72 {
           c.stroke(ray, with: rayGradient(copper, strength: 0.14 * drive), lineWidth: tip + 4.4)
         }
         c.stroke(ray, with: rayGradient(color, strength: 1), style: StrokeStyle(lineWidth: tip, lineCap: .round))
