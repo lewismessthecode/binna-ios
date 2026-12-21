@@ -3,7 +3,7 @@ import SwiftUI
 private let enamel = Color(red: 1, green: 0.972, blue: 0.91)
 private let phosphorGreen = Color(red: 0.75, green: 1, blue: 0.59)
 private let coral = Color(red: 1, green: 0.28, blue: 0.18)
-private let windMint = Color(red: 0.46, green: 0.88, blue: 0.82)
+private let windSilver = Color(red: 0.74, green: 0.79, blue: 0.85)
 
 /// The artwork is deliberately separate from the live, immediately updated readout.
 private struct StudioSpeed: View {
@@ -24,18 +24,60 @@ private struct StudioSpeed: View {
   }
 }
 
+/// Decorative clocks do not tick in thumbnails, at rest, during dropouts or with system motion limits.
+private struct StudioClock<Content: View>: View {
+  let panel: Panel
+  var enabled = true
+  @ViewBuilder let content: (Double) -> Content
+  var body: some View {
+    if enabled && panel.distance < 0 && (panel.sample.mph ?? 0) > 0 {
+      TimelineView(.animation(minimumInterval: 1.0 / 24)) { content($0.date.timeIntervalSinceReferenceDate) }
+    } else { content(1.85) }
+  }
+}
+
 struct CatenaryFace: View {
   let panel: Panel
+  private static let left = CGPoint(x: 89, y: 254)
+  private static let right = CGPoint(x: 811, y: 254)
+  private static let arc = Path { path in
+    path.move(to: left)
+    path.addQuadCurve(to: right, control: CGPoint(x: 450, y: 447))
+  }
+
   var body: some View {
     ZStack {
-      Color(red: 0.049, green: 0.057, blue: 0.089)
-      Path { p in
-        p.move(to: CGPoint(x: 90, y: 254))
-        p.addQuadCurve(to: CGPoint(x: 810, y: 254), control: CGPoint(x: 450, y: 448))
-      }.stroke(LinearGradient(colors: [.clear, enamel.opacity(0.82), .clear], startPoint: .leading, endPoint: .trailing),
-               style: StrokeStyle(lineWidth: 2.25, lineCap: .round))
-      Circle().fill(enamel.opacity(0.9)).frame(width: 7, height: 7)
-        .shadow(color: .white.opacity(0.62), radius: 7).position(x: 450, y: 351)
+      Color(red: 0.037, green: 0.044, blue: 0.059)
+      StudioClock(panel: panel) { time in
+        Canvas { c, _ in
+          let available = panel.sample.mph != nil
+          let sweep = 0.5 + 0.35 * sin(time * .pi / 3.8 - 1.53)
+          let light = available ? Color(red: 0.91, green: 0.95, blue: 1) : Color(white: 0.67)
+          let silver = Color(red: 0.47, green: 0.63, blue: 0.80)
+          func illumination(_ t: Double) -> (core: Double, reflection: Double) {
+            let edge = pow(sin(.pi * t), 1.3)
+            let broad = available ? opticalLobe(t - sweep, 0.16) : 0
+            let specular = available ? opticalLobe(t - sweep + 0.017, 0.064) : 0
+            return (edge * (0.28 + 0.26 * broad + 0.32 * specular), edge * broad * 0.20)
+          }
+          func shading(_ tint: Color, diffuse: Bool) -> GraphicsContext.Shading {
+            let stops = (0...48).map { n in
+              let t = Double(n) / 48
+              let energy = illumination(t)
+              return Gradient.Stop(color: tint.opacity(diffuse ? energy.reflection : energy.core), location: t)
+            }
+            return .linearGradient(Gradient(stops: stops), startPoint: Self.left, endPoint: Self.right)
+          }
+          // Both passes use the same uninterrupted Bézier. No overlapping segment caps.
+          if available {
+            c.drawLayer { reflection in
+              reflection.addFilter(.blur(radius: 3.3))
+              reflection.stroke(Self.arc, with: shading(silver, diffuse: true), lineWidth: 6)
+            }
+          }
+          c.stroke(Self.arc, with: shading(light, diffuse: false), style: StrokeStyle(lineWidth: 1.65, lineCap: .round))
+        }
+      }.accessibilityHidden(true)
       StudioSpeed(panel: panel, y: 162, size: 201, unitY: 281)
     }
   }
@@ -44,48 +86,95 @@ struct CatenaryFace: View {
 struct TickerFace: View {
   let panel: Panel
   @State private var lastPlateCount = 2
+  @State private var flip: Flip?
+
+  private struct Flip {
+    let old: [String], new: [String], start: Date, duration: Double, stagger: Double, rising: Bool
+    var end: Date { start.addingTimeInterval(duration + Double(max(old.count, new.count) - 1) * stagger) }
+  }
 
   var body: some View {
     ZStack {
       RadialGradient(colors: [Color(white: 0.107), Color(white: 0.052)], center: .center, startRadius: 40, endRadius: 465)
-      HStack(spacing: 13) {
-        let glyphs = panel.sample.mph == nil ? Array(repeating: "", count: lastPlateCount) : panel.speed.map(String.init)
-        ForEach(Array(glyphs.enumerated()), id: \.offset) { _, digit in
-          flap(digit)
+      if let flip, panel.distance < 0, panel.sample.mph != nil {
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { tick in
+          let elapsed = tick.date.timeIntervalSince(flip.start)
+          board(flip: flip, elapsed: elapsed)
+        }.task(id: flip.start) {
+          try? await Task.sleep(for: .seconds(max(0, flip.end.timeIntervalSinceNow)))
+          if !Task.isCancelled { self.flip = nil }
         }
-      }.overlay {
-        if panel.sample.mph == nil {
-          Color.clear.frame(width: 156, height: 24).speedAvailability(panel, width: 137, height: 7)
-        }
-      }.position(x: 450, y: 188)
+      } else { board() }
       Text(panel.unit).font(.system(size: 25, weight: .medium)).foregroundStyle(enamel.opacity(0.86))
         .position(x: 450, y: 351)
-    }.onChange(of: panel.speed, initial: true) { _, text in
-      if panel.sample.mph != nil { lastPlateCount = text.count }
+    }.onChange(of: panel.speed, initial: true) { previous, current in
+      guard let new = Int(current) else { flip = nil; return }
+      lastPlateCount = current.count
+      guard panel.distance < 0, new > 0, let old = Int(previous), old != new else { flip = nil; return }
+      let rapidity = min(1, Double(abs(new - old)) / 14)
+      flip = Flip(old: previous.reversed().map(String.init), new: current.reversed().map(String.init),
+                  start: .now, duration: 0.235 - 0.125 * rapidity,
+                  stagger: 0.061 - 0.038 * rapidity, rising: new > old)
+    }.onChange(of: panel.distance < 0) { _, enabled in
+      if !enabled { flip = nil }
     }
   }
 
-  private func flap(_ digit: String) -> some View {
+  private func board(flip: Flip? = nil, elapsed: Double = 0) -> some View {
+    let missing = panel.sample.mph == nil
+    let digits = missing ? Array(repeating: "", count: lastPlateCount) : panel.speed.reversed().map(String.init)
+    let count = panel.demo ? max(flip?.old.count ?? 0, digits.count) : digits.count
+    return HStack(spacing: 13) {
+      ForEach(Array((0..<count).reversed()), id: \.self) { place in
+        let next = place < digits.count ? digits[place] : ""
+        let previous = flip.flatMap { place < $0.old.count ? $0.old[place] : nil } ?? ""
+        let progress = flip.map { min(1, max(0, (elapsed - Double(place) * $0.stagger) / $0.duration)) } ?? 1
+        let animates = flip != nil && previous != next && progress < 1
+        // Demo can show the old leaf. On a live source never show an obsolete digit.
+        let oldLeaf = panel.demo ? previous : next
+        flap(oldLeaf, next, progress: animates ? progress : 1, rising: flip?.rising ?? true)
+      }
+    }.overlay {
+      if missing { Color.clear.frame(width: 156, height: 24).speedAvailability(panel, width: 137, height: 7) }
+    }.position(x: 450, y: 188)
+  }
+
+  private func flap(_ old: String, _ next: String, progress: Double, rising: Bool) -> some View {
     ZStack {
       RoundedRectangle(cornerRadius: 17).fill(Color(white: 0.035))
-      RoundedRectangle(cornerRadius: 14)
-        .fill(LinearGradient(stops: [
-          .init(color: Color(white: 0.126), location: 0), .init(color: Color(white: 0.157), location: 0.499),
-          .init(color: Color(white: 0.191), location: 0.501), .init(color: Color(white: 0.105), location: 1)
-        ], startPoint: .top, endPoint: .bottom))
-        .strokeBorder(.white.opacity(0.12), lineWidth: 1.5).padding(4)
-      Text(digit).font(.system(size: 242, weight: .semibold)).fontWidth(.condensed).monospacedDigit()
-        .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(enamel).offset(y: -6)
       VStack(spacing: 0) {
-        Rectangle().fill(.black.opacity(0.94)).frame(height: 2.5)
-        Rectangle().fill(.white.opacity(0.20)).frame(height: 1)
-      }.padding(.horizontal, 4)
-      HStack {
-        hinge
-        Spacer()
-        hinge
-      }.padding(.horizontal, 5)
-    }.frame(width: 178, height: 259)
+        half(next, top: true)
+        half(progress < 1 ? old : next, top: false)
+      }
+      if progress < 1 {
+        let first = progress < 0.5
+        let p = first ? progress * 2 : (1 - progress) * 2
+        let angle = (first == rising ? -1.0 : 1.0) * p * 89.9
+        let top = first == rising
+        // On a reverse flip the stationary far half should already be the incoming one.
+        if !rising {
+          VStack(spacing: 0) { half(old, top: true); half(next, top: false) }
+        }
+        half(first ? old : next, top: top)
+          .overlay(Color.black.opacity(p * 0.34))
+          .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0),
+                            anchor: top ? .bottom : .top, perspective: 0.64)
+          .offset(y: top ? -63 : 63)
+      }
+      RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.20), lineWidth: 1.5).padding(4)
+      Rectangle().fill(.black).frame(height: 2.5).padding(.horizontal, 4)
+      HStack { hinge; Spacer(); hinge }.padding(.horizontal, 5)
+    }.frame(width: 178, height: 259).clipShape(.rect(cornerRadius: 17))
+  }
+
+  private func half(_ digit: String, top: Bool) -> some View {
+    ZStack {
+      LinearGradient(colors: top ? [Color(white: 0.118), Color(white: 0.175)] : [Color(white: 0.21), Color(white: 0.08)],
+                     startPoint: .top, endPoint: .bottom)
+      Text(digit).font(.system(size: 232, weight: .semibold)).fontWidth(.condensed).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.60).foregroundStyle(enamel)
+        .frame(width: 168, height: 252).offset(y: (top ? 63 : -63) - 5)
+    }.frame(width: 170, height: 126).clipped()
   }
 
   private var hinge: some View {
@@ -97,21 +186,32 @@ struct TickerFace: View {
 struct EclipseFace: View {
   let panel: Panel
   private let sun = Color(red: 1, green: 0.78, blue: 0.51)
+
   var body: some View {
+    let available = panel.sample.mph != nil
+    let rim = AngularGradient(stops: [
+      .init(color: sun.opacity(0.38), location: 0), .init(color: enamel, location: 0.115),
+      .init(color: sun.opacity(0.62), location: 0.23), .init(color: .clear, location: 0.42),
+      .init(color: .clear, location: 0.805), .init(color: sun.opacity(0.38), location: 1)
+    ], center: .center)
     ZStack {
       Color(white: 0.074)
-      Circle().fill(sun.opacity(0.12)).frame(width: 368, height: 368).blur(radius: 25)
+      // Restore the first version's thin, asymmetric crescent. Only the scattered edge light breathes.
+      StudioClock(panel: panel) { time in
+        Circle().strokeBorder(rim, lineWidth: 8).frame(width: 331, height: 331)
+          .blur(radius: 13).opacity(available ? 0.95 + 0.045 * sin(time * 0.88) : 0.32)
+      }.accessibilityHidden(true)
       Circle().fill(Color(white: 0.008)).frame(width: 323, height: 323)
-      let rim = AngularGradient(stops: [
-        .init(color: sun.opacity(0.38), location: 0), .init(color: enamel, location: 0.115),
-        .init(color: sun.opacity(0.62), location: 0.23), .init(color: .clear, location: 0.42),
-        .init(color: .clear, location: 0.805), .init(color: sun.opacity(0.38), location: 1)
-      ], center: .center)
-      Circle().strokeBorder(rim, lineWidth: 8).frame(width: 331, height: 331).blur(radius: 13)
       Circle().strokeBorder(rim, lineWidth: 4).frame(width: 328, height: 328)
+        .opacity(available ? 1 : 0.43)
       StudioSpeed(panel: panel, y: 181, size: 135, unitY: 259, width: 288, tint: .white)
-    }
+    }.saturation(available ? 1 : 0)
   }
+}
+
+private func opticalLobe(_ distance: Double, _ spread: Double) -> Double {
+  let u = distance / spread
+  return exp(-(u * u))
 }
 
 struct RedlineFace: View {
@@ -159,36 +259,59 @@ struct PhosphorFace: View {
     let tint = panel.sample.mph == nil ? Color(white: 0.65) : phosphorGreen
     ZStack {
       RadialGradient(colors: [tint.opacity(0.125), .black], center: .center, startRadius: 15, endRadius: 490)
-      Canvas { c, _ in
-        let cx = 450.0, cy = 178.0
-        for y in stride(from: 18.0, to: 383, by: 5) {
-          c.stroke(segment(CGPoint(x: 77, y: y), CGPoint(x: 823, y: y)), with: .color(tint.opacity(0.043)), lineWidth: 1)
-        }
-        for i in 0..<4 {
-          let sx: Double = i.isMultiple(of: 2) ? -1 : 1, sy: Double = i < 2 ? -1 : 1
-          let x = cx + sx * 197, y = cy + sy * 90
-          let corner = Path { p in
-            p.move(to: CGPoint(x: x - sx * 29, y: y)); p.addLine(to: CGPoint(x: x, y: y))
-            p.addLine(to: CGPoint(x: x, y: y - sy * 25))
+      StudioClock(panel: panel, enabled: panel.demo) { time in
+        Canvas { c, _ in
+          let phase = time.truncatingRemainder(dividingBy: 20 * .pi)
+          let synthetic = panel.demo && panel.distance < 0 && (panel.sample.mph ?? 0) > 0
+          let pitch = synthetic ? 20 * sin(phase * 0.6) : 0
+          let drift = synthetic ? 24 * sin(phase * 0.4 + 1) : 0
+          let cx = 450.0, cy = 178.0
+          for y in stride(from: 18.0, to: 383, by: 5) {
+            c.stroke(segment(CGPoint(x: 77, y: y), CGPoint(x: 823, y: y)), with: .color(tint.opacity(0.043)), lineWidth: 1)
           }
-          c.stroke(corner, with: .color(tint.opacity(0.84)), lineWidth: 2.2)
-        }
-        // Optical-frame references only: no target, heading or pitch data.
-        for sign in [-1.0, 1.0] {
-          let x = cx + sign * 272
-          for n in -6...6 {
-            let y = cy + Double(n) * 13
-            let length = n == 0 ? 40.0 : n.isMultiple(of: 3) ? 23 : 11
-            c.stroke(segment(CGPoint(x: x, y: y), CGPoint(x: x - sign * length, y: y)),
-                     with: .color(tint.opacity(n == 0 ? 0.74 : 0.38)), lineWidth: n == 0 ? 2 : 1.2)
+          for i in 0..<4 {
+            let sx: Double = i.isMultiple(of: 2) ? -1 : 1, sy: Double = i < 2 ? -1 : 1
+            let x = cx + sx * 197, y = cy + sy * 90
+            let corner = Path { p in
+              p.move(to: CGPoint(x: x - sx * 29, y: y)); p.addLine(to: CGPoint(x: x, y: y))
+              p.addLine(to: CGPoint(x: x, y: y - sy * 25))
+            }
+            c.stroke(corner, with: .color(tint.opacity(0.84)), lineWidth: 2.2)
           }
+          // The extra graduated tapes are illustrative. Numbered values appear in Demo only.
+          for sign in [-1.0, 1.0] {
+            let x = cx + sign * 272
+            let shift = sign < 0 ? pitch : pitch * 0.66 + drift * 0.26
+            c.stroke(segment(CGPoint(x: x, y: 89), CGPoint(x: x, y: 267)), with: .color(tint.opacity(0.22)), lineWidth: 1)
+            for n in -8...8 {
+              let y = cy + Double(n) * 13 + shift
+              let fade = max(0, 1 - abs(y - cy) / 96)
+              guard fade > 0 else { continue }
+              let major = n.isMultiple(of: 3), length = major ? 31.0 : 13
+              c.stroke(segment(CGPoint(x: x, y: y), CGPoint(x: x - sign * length, y: y)),
+                       with: .color(tint.opacity(fade * (major ? 0.82 : 0.52))), lineWidth: major ? 1.8 : 1)
+              if panel.demo && major {
+                c.draw(Text(verbatim: String(sign < 0 ? n * 5 : 120 + n * 10)).font(.system(size: 13, design: .monospaced))
+                  .foregroundStyle(tint.opacity(fade)), at: CGPoint(x: x + sign * 25, y: y))
+              }
+            }
+            c.stroke(segment(CGPoint(x: x + sign * 3, y: cy), CGPoint(x: x - sign * 41, y: cy)),
+                     with: .color(tint.opacity(0.86)), lineWidth: 1.8)
+          }
+          for n in -14...14 {
+            let x = cx + Double(n) * 15 + drift, fade = max(0, 1 - abs(x - cx) / 180)
+            guard fade > 0 else { continue }
+            let major = n.isMultiple(of: 4)
+            c.stroke(segment(CGPoint(x: x, y: 330), CGPoint(x: x, y: major ? 344 : 338)),
+                     with: .color(tint.opacity(fade * (major ? 0.78 : 0.46))), lineWidth: 1.4)
+            if panel.demo && major {
+              c.draw(Text(verbatim: String(180 + n * 5)).font(.system(size: 13, design: .monospaced))
+                .foregroundStyle(tint.opacity(fade)), at: CGPoint(x: x, y: 358))
+            }
+          }
+          c.stroke(segment(CGPoint(x: cx, y: 320), CGPoint(x: cx, y: 344)), with: .color(tint.opacity(0.87)), lineWidth: 1.8)
         }
-        for n in -10...10 {
-          let x = cx + Double(n) * 14
-          c.stroke(segment(CGPoint(x: x, y: 335), CGPoint(x: x, y: n.isMultiple(of: 5) ? 349 : 342)),
-                   with: .color(tint.opacity(n == 0 ? 0.75 : 0.31)), lineWidth: 1.5)
-        }
-      }
+      }.accessibilityHidden(true)
       StudioSpeed(panel: panel, y: 174, size: 151, unitY: 294, width: 368, weight: .medium, design: .monospaced, tint: tint)
     }
   }
@@ -249,7 +372,7 @@ private struct OpticalMotion {
 }
 
 struct MotionStudioFace: View {
-  enum Style { case warp, lightwell, windtunnel }
+  enum Style { case warp, windtunnel }
   let panel: Panel
   let style: Style
   @State private var motion = OpticalMotion()
@@ -282,15 +405,17 @@ struct MotionStudioFace: View {
   }
 
   private func artwork(phase: Double, speed: Double, boost: Double) -> some View {
-    let base = style == .windtunnel ? Color(red: 0.027, green: 0.067, blue: 0.074)
-      : style == .warp ? Color(red: 0.019, green: 0.052, blue: 0.126)
-      : Color(red: 0.064, green: 0.036, blue: 0.128)
     return ZStack {
-      RadialGradient(colors: [base, Color(white: 0.021)], center: .center, startRadius: 40, endRadius: 545)
+      if style == .windtunnel {
+        RadialGradient(colors: [Color(red: 0.086, green: 0.094, blue: 0.105), Color(white: 0.021)],
+                       center: .center, startRadius: 40, endRadius: 545)
+      } else {
+        // One full-bleed optical field. Nothing is composited behind the numerals.
+        Color(red: 0.031, green: 0.016, blue: 0.017)
+      }
       Canvas { context, _ in
         switch style {
         case .warp: warp(context, phase, speed, boost)
-        case .lightwell: lightwell(context, phase, speed, boost)
         case .windtunnel: airflow(context, phase, speed)
         }
       }
@@ -298,13 +423,7 @@ struct MotionStudioFace: View {
         Ellipse().fill(.black.opacity(0.9)).frame(width: 357, height: 16)
           .blur(radius: 8).position(x: 651, y: 261)
         Image("GrandPrixSide").resizable().scaledToFit().frame(width: 367, height: 101)
-          .saturation(missing ? 0 : 0.87).opacity(missing ? 0.54 : 1).position(x: 653, y: 219)
-      } else {
-        RadialGradient(stops: [
-          .init(color: Color(red: 0.015, green: 0.020, blue: 0.038), location: 0),
-          .init(color: Color(red: 0.015, green: 0.020, blue: 0.038).opacity(0.91), location: 0.53),
-          .init(color: .clear, location: 1)
-        ], center: .center, startRadius: 14, endRadius: 218).frame(width: 480, height: 310)
+          .brightness(-0.105).contrast(1.13).saturation(missing ? 0 : 0.25).opacity(missing ? 0.45 : 0.86).position(x: 653, y: 219)
       }
     }.saturation(missing ? 0 : 1).accessibilityHidden(true)
   }
@@ -323,70 +442,65 @@ struct MotionStudioFace: View {
   }
 
   private func warp(_ c: GraphicsContext, _ phase: Double, _ speed: Double, _ boost: Double) {
-    let blue = Color(red: 0.36, green: 0.65, blue: 1)
-    let silver = Color(red: 0.78, green: 0.93, blue: 1)
-    let stretch = pow(speed, 2.15)
+    let copper = Color(red: 0.94, green: 0.33, blue: 0.22)
+    let amber = Color(red: 0.99, green: 0.65, blue: 0.39)
+    let silver = Color(red: 1, green: 0.927, blue: 0.85)
+    let focus = CGPoint(x: 619, y: 131)
+    let drive = speed * speed * (3 - 2 * speed)
+    // The vanishing point is defined by the rays, not a colored radial backdrop.
+    func legibility(at point: CGPoint) -> Double {
+      // Reduce the optical energy of the rays themselves, with no mask edge or backing plate.
+      let x = (point.x - 450) / 188, y = (point.y - 197) / 107
+      return 1 - drive * 0.83 * exp(-(x * x + y * y))
+    }
+    let stretch = pow(speed, 1.86)
     for star in Self.stars {
       let q = star.offset + phase * star.rate * 0.79
-      let z = q - floor(q), radius = 29 + 627 * z * z
-      let head = CGPoint(x: 450 + star.dx * radius, y: 194 + star.dy * radius)
-      let alpha = (0.28 + star.mass * 0.67) * sin(.pi * z) * (0.58 + 0.42 * speed)
-      let color = star.tone > 0.36 ? silver : blue
-      let extent = (2 + stretch * 259 + boost * 89) * (0.25 + star.mass * 0.75) * z
-      let tip = 0.85 + star.mass * (1.05 + stretch)
-      if extent < 4 {
-        c.fill(Path(ellipseIn: CGRect(x: head.x, y: head.y, width: tip, height: tip)), with: .color(color.opacity(alpha)))
+      let z = q - floor(q)
+      let radius = 22 + 918 * z * z
+      let head = CGPoint(x: focus.x + star.dx * radius, y: focus.y + star.dy * radius)
+      let alpha = (0.23 + star.mass * 0.68) * pow(sin(.pi * z), 1.36) * (0.39 + 0.61 * drive)
+      let color = star.tone > 0.38 ? silver : star.tone > 0.16 ? copper : amber
+      let extent = (1.3 + stretch * 367 + boost * 137) * (0.32 + star.mass * 0.68) * z
+      let tip = 0.62 + star.mass * (1.02 + stretch * 0.86)
+      if extent < 3.3 {
+        c.fill(Path(ellipseIn: CGRect(x: head.x, y: head.y, width: tip, height: tip)),
+               with: .color(color.opacity(alpha * legibility(at: head))))
       } else {
         let tail = CGPoint(x: head.x - star.dx * extent, y: head.y - star.dy * extent)
         let ray = segment(tail, head)
-        if stretch > 0.32 && star.mass > 0.67 {
-          c.stroke(ray, with: .linearGradient(Gradient(colors: [.clear, blue.opacity(alpha * 0.17)]),
-                                             startPoint: tail, endPoint: head), lineWidth: tip + 5)
-        }
-        c.stroke(ray, with: .linearGradient(Gradient(colors: [.clear, color.opacity(alpha * 0.52), color.opacity(alpha)]),
-                                           startPoint: tail, endPoint: head), lineWidth: tip)
-      }
-    }
-  }
-
-  private func lightwell(_ c: GraphicsContext, _ phase: Double, _ speed: Double, _ boost: Double) {
-    let violet = Color(red: 0.63, green: 0.43, blue: 1)
-    let ice = Color(red: 0.68, green: 0.83, blue: 1)
-    for i in 0..<14 {
-      let q = Double(i) / 14 + phase * 0.66
-      let z = q - floor(q), radius = 104 + z * z * 577
-      let opacity = sin(.pi * z) * (0.18 + speed * 0.34)
-      let spin = -0.16 - 0.27 * z + phase * 0.12
-      func arc(_ start: Double, _ length: Double) -> Path {
-        Path { p in
-          for j in 0...22 {
-            let a = start + length * Double(j) / 22 + spin
-            let flatten = 0.40 + 0.12 * z
-            let dx = cos(a) * radius, dy = sin(a) * radius * flatten
-            let point = CGPoint(x: 450 + 0.98 * dx + 0.17 * dy, y: 193 - 0.17 * dx + 0.98 * dy)
-            if j == 0 { p.move(to: point) } else { p.addLine(to: point) }
+        func rayGradient(_ tint: Color, strength: Double) -> GraphicsContext.Shading {
+          let stops = [0.0, 0.32, 0.57, 0.8, 1].map { u in
+            let point = CGPoint(x: tail.x + (head.x - tail.x) * u, y: tail.y + (head.y - tail.y) * u)
+            return Gradient.Stop(color: tint.opacity(alpha * pow(u, 1.24) * legibility(at: point) * strength), location: u)
           }
+          return .linearGradient(Gradient(stops: stops), startPoint: tail, endPoint: head)
         }
-      }
-      for k in 0..<5 {
-        let a = Double(k) * 2 * .pi / 5 + Double(i % 4) * 0.13
-        let band = arc(a, 0.98 + 0.17 * speed)
-        let color = k.isMultiple(of: 2) ? violet : ice
-        c.stroke(band, with: .color(color.opacity(opacity * 0.14)), lineWidth: 12 + 19 * boost)
-        c.stroke(band, with: .color(color.opacity(opacity * 0.50)), lineWidth: 1.6)
-        c.stroke(arc(a + 0.26, 0.13 + 0.42 * speed), with: .color(color.opacity(opacity)), lineWidth: 2 + speed * 1.5)
+        if stretch > 0.36 && star.mass > 0.72 {
+          c.stroke(ray, with: rayGradient(copper, strength: 0.14 * drive), lineWidth: tip + 4.4)
+        }
+        c.stroke(ray, with: rayGradient(color, strength: 1), style: StrokeStyle(lineWidth: tip, lineCap: .round))
       }
     }
   }
 
   private func airflow(_ c: GraphicsContext, _ phase: Double, _ speed: Double) {
-    for i in 0..<16 {
-      let base = 123 + Double(i) * 10.7
+    // Stylized streamlines, not CFD: split at the nose, compress over the airbox,
+    // and fan out after the rear wing. Vary the wake but keep the upstream flow clean.
+    for i in 0..<22 {
+      let upper = i < 15
+      let lane = upper ? Double(i) : Double(21 - i)
+      let base = upper ? 102 + lane * 7.85 : 237 + lane * 9.5
       func point(_ t: Double) -> CGPoint {
-        let x = 399 + t * 501
-        let lift = 25 * exp(-pow((x - 653) / 109, 2))
-        let wake = t > 0.64 ? sin(t * 37 + Double(i) * 0.49) * (t - 0.64) * 11 : 0
-        return CGPoint(x: x, y: base + (i < 10 ? -lift : lift * 0.63) + wake)
+        let x = 391 + t * 533
+        func bump(_ center: Double, _ span: Double) -> Double { exp(-pow((x - center) / span, 2)) }
+        let weight = upper ? 0.23 + 0.77 * pow(lane / 14, 1.4) : 1 - lane * 0.095
+        let lift = 21 * bump(574, 118) + 54 * bump(705, 106) + 18 * bump(805, 69)
+        let floor = 48 * bump(667, 156) + 15 * bump(801, 77)
+        let behind = max(0, (x - 791) / 110)
+        let eddy = sin(behind * (8.6 - lane * 0.23) + Double(i) * 0.78 - phase * 4.7)
+        let wake = behind * (3 + speed * 10) * weight * eddy
+        return CGPoint(x: x, y: base + (upper ? -weight * lift : weight * floor) + wake)
       }
       func trace(_ a: Double, _ b: Double, _ steps: Int) -> Path {
         Path { p in
@@ -394,15 +508,18 @@ struct MotionStudioFace: View {
           for j in 1...steps { p.addLine(to: point(a + (b - a) * Double(j) / Double(steps))) }
         }
       }
-      c.stroke(trace(0, 1, 42), with: .linearGradient(Gradient(colors: [.clear, windMint.opacity(0.33), .clear]),
-                                                    startPoint: point(0), endPoint: point(1)), lineWidth: 0.9)
-      if speed > 0 {
-        let age = Double(i) * 0.618 + phase * 0.96
-        let head = age - floor(age), tail = max(0, head - 0.11 * speed)
-        if head > tail {
-          c.stroke(trace(tail, head, 7), with: .linearGradient(Gradient(colors: [.clear, windMint.opacity(0.58 * sin(head * .pi))]),
-                                                              startPoint: point(tail), endPoint: point(head)), lineWidth: 1.7)
-        }
+      let brightness = i.isMultiple(of: 4) ? 0.39 : 0.21
+      c.stroke(trace(0, 1, 58), with: .linearGradient(
+        Gradient(colors: [.clear, windSilver.opacity(brightness), windSilver.opacity(brightness * 0.68), .clear]),
+        startPoint: point(0), endPoint: point(1)), lineWidth: i.isMultiple(of: 4) ? 1.35 : 0.76)
+      guard speed > 0 else { continue }
+      for k in 0..<2 {
+        let age = Double(i) * 0.618 + Double(k) * 0.50 + phase * (0.69 + 0.013 * lane)
+        let head = age - floor(age), tail = max(0, head - (0.026 + 0.15 * speed))
+        let alpha = 0.66 * sin(head * .pi)
+        c.stroke(trace(tail, head, 11), with: .linearGradient(
+          Gradient(colors: [.clear, windSilver.opacity(alpha * 0.26), windSilver.opacity(alpha)]),
+          startPoint: point(tail), endPoint: point(head)), lineWidth: i.isMultiple(of: 4) ? 2 : 1.15)
       }
     }
   }

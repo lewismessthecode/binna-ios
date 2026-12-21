@@ -134,6 +134,7 @@ struct Dashboard: View {
           model = .sedan
         }
         let old = UserDefaults.standard.string(forKey:"face")
+        if old == "Lightwell" { face = Face(rawValue: "Warp") ?? Face.allCases[0] }
         if old == "Tempo" || old == "Dusk" { page = old == "Tempo" ? 1 : 2; face = Face.allCases[0] }
       }
       .onChange(of: model) { hintID += 1 }
@@ -347,7 +348,7 @@ struct Dashboard: View {
 
   private func instruments(_ screen: DriveSession.Screen, data: Sample) -> some View {
     ZStack {
-      Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0)
+      Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo)
         .scaleEffect(min(scale, 1 - abs(lift) / 200)).offset(y: lift)
         .id(face).transition(.opacity)
       if indicator && dotCount > 0 && canEdit && !settings && !gallery {

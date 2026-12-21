@@ -5,6 +5,7 @@ let jade = Color(red: 0.48, green: 1, blue: 0.83)
 
 struct Panel: View {
   let face: Face, sample: Sample, metric: Bool, distance: Double
+  var demo = false
   var speed: String {
     sample.mph.map { String(Int(($0 * (metric ? 1.609344 : 1)).rounded())) } ?? "–"
   }
