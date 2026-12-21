@@ -78,6 +78,7 @@ struct SlipstreamOrbit: View {
   }
 
   private var manifest: OrbitManifest? { OrbitData.manifest(for: car) }
+  private var allowsOrbit: Bool { panel.demo || panel.sample.mph == 0 }
   private var framePrefix: String { car == .countach ? "SlipstreamCountach" : "Slipstream930" }
 
   private var imageName: String? {
@@ -123,6 +124,7 @@ struct SlipstreamOrbit: View {
     .contentShape(Rectangle())
     .simultaneousGesture(DragGesture(minimumDistance: 12)
       .onChanged { value in
+        guard allowsOrbit else { return }
         idleTask?.cancel()
         idleTask = nil
         if !isDragging {
@@ -132,6 +134,7 @@ struct SlipstreamOrbit: View {
         angle = dragStartAngle - Double(value.translation.width / 360) * 360
       }
       .onEnded { _ in
+        guard allowsOrbit else { return }
         isDragging = false
         scheduleReturn()
       })

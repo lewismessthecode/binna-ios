@@ -439,6 +439,9 @@ struct Dashboard: View {
         }
         guard abs(dx) > abs(dy) * 1.2 else { return }
         if face.rawValue == "Slipstream", (model == .turbo || model == .countach),
+           !car.session.motionLocked,
+           (car.session.screen(at: ProcessInfo.processInfo.systemUptime) == .demo
+             || car.session.reading(at: ProcessInfo.processInfo.systemUptime).mph == 0),
            (443...803).contains(value.startLocation.x) { return }
         controls = false
         let items = Face.allCases
