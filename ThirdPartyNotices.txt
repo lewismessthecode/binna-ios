@@ -252,6 +252,8 @@ Apex removed the source sticker/decal surfaces (including model logos), repainte
 Lamborghini Countach LP500S, by SDC Performance; rims by Lexyc16, CC BY 4.0.
 Source: https://sketchfab.com/3d-models/lamborghini-countach-lp500s-special-500k-views-32e9ee8d129e4c2992e1753b4fc3094c
 GLB: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-055/32e9ee8d129e4c2992e1753b4fc3094c.glb
+License: https://creativecommons.org/licenses/by/4.0/
+Apex repainted the Countach body, normalized the scale, and rendered the rear illustration plus a 72-angle orbit with matching road projection. Only raster sprites and projection coordinates ship. This is an independent illustration, not a factory asset or manufacturer-endorsed model.
 
 Lancia Stratos HF rally model, by James Slater, CC BY 4.0.
 Source: https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547
