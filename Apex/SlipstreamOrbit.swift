@@ -43,17 +43,26 @@ private struct OrbitManifest: Codable {
 }
 
 private enum OrbitData {
-  static let manifest: OrbitManifest? = {
-    guard let url = Bundle.main.url(forResource: "SlipstreamOrbit930", withExtension: "json"),
+  static let turbo = load("SlipstreamOrbit930")
+  static let countach = load("SlipstreamOrbitCountach")
+
+  static func manifest(for car: GarageCar) -> OrbitManifest? {
+    car == .countach ? countach : car == .turbo ? turbo : nil
+  }
+
+  private static func load(_ name: String) -> OrbitManifest? {
+    guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
           let data = try? Data(contentsOf: url),
           let manifest = try? JSONDecoder().decode(OrbitManifest.self, from: data),
-          !manifest.frames.isEmpty else { return nil }
+          !manifest.frames.isEmpty,
+          (0..<72).contains(manifest.defaultIndex) else { return nil }
     return manifest
-  }()
+  }
 }
 
 struct SlipstreamOrbit: View {
   let panel: Panel
+  let car: GarageCar
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var angle = 0.0
   @State private var dragStartAngle = 0.0
@@ -68,21 +77,23 @@ struct SlipstreamOrbit: View {
     return Int((positive / 360 * Double(frameCount)).rounded()) % frameCount
   }
 
+  private var manifest: OrbitManifest? { OrbitData.manifest(for: car) }
+  private var framePrefix: String { car == .countach ? "SlipstreamCountach" : "Slipstream930" }
+
   private var imageName: String? {
-    let name = String(format: "Slipstream930-%02d", selectedIndex)
+    let name = String(format: "%@-%02d", framePrefix, selectedIndex)
     return UIImage(named: name) == nil ? nil : name
   }
 
   private var selectedCorners: [CGPoint]? {
-    guard let manifest = OrbitData.manifest,
+    guard let manifest,
           manifest.frames.count == frameCount,
-          let imageName,
-          UIImage(named: imageName) != nil else { return nil }
+          imageName != nil else { return nil }
     return manifest.frames[selectedIndex].corners
   }
 
   private var defaultAngle: Double {
-    guard let index = OrbitData.manifest?.defaultIndex, (0..<frameCount).contains(index) else { return 180 }
+    guard let index = manifest?.defaultIndex else { return 180 }
     return Double(index) * 360 / Double(frameCount)
   }
 
@@ -103,7 +114,8 @@ struct SlipstreamOrbit: View {
           .saturation(panel.sample.mph == nil ? 0 : 1)
           .opacity(panel.sample.mph == nil ? 0.28 : 1)
           .frame(width: 355, height: 400)
-        Image("Classic930").resizable().scaledToFit().frame(width: 130, height: 158, alignment: .bottom)
+        Image(car.roadAsset).resizable().scaledToFit()
+          .frame(width: car.roadWidth, height: 158, alignment: .bottom)
           .frame(width: 180, height: 204, alignment: .bottom).padding(.bottom, 20)
       }
     }
@@ -124,7 +136,7 @@ struct SlipstreamOrbit: View {
         scheduleReturn()
       })
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Porsche 930 illustration")
+    .accessibilityLabel("\(car.name) illustration")
     .accessibilityValue("Rotation \(Int(angle.rounded().positiveModulo(360))) degrees")
     .accessibilityAdjustableAction { direction in
       idleTask?.cancel()

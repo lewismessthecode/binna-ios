@@ -165,8 +165,8 @@ struct Lane: View {
   let p: Panel
   var body: some View {
     ZStack {
-      if model == .turbo {
-        SlipstreamOrbit(panel: p).position(x: 623, y: 200)
+      if model == .turbo || model == .countach {
+        SlipstreamOrbit(panel: p, car: model).position(x: 623, y: 200)
       } else {
         FlowLane(speed: !reduced && p.distance < 0 ? (p.sample.mph ?? 0) : 0)
           .saturation(p.sample.mph == nil ? 0 : 1)

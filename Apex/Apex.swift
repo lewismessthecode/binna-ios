@@ -438,7 +438,7 @@ struct Dashboard: View {
           return
         }
         guard abs(dx) > abs(dy) * 1.2 else { return }
-        if face.rawValue == "Slipstream", model == .turbo,
+        if face.rawValue == "Slipstream", (model == .turbo || model == .countach),
            (443...803).contains(value.startLocation.x) { return }
         controls = false
         let items = Face.allCases
