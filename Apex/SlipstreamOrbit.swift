@@ -91,6 +91,12 @@ struct SlipstreamOrbit: View {
       if let corners = selectedCorners {
         OrbitRoad(corners: corners, distance: panel.distance < 0 ? panel.sample.mph ?? 0 : 0,
                   enabled: !reduceMotion && panel.distance < 0)
+        Ellipse()
+          .fill(RadialGradient(colors: [.black.opacity(0.34), .clear],
+                               center: .center, startRadius: 5, endRadius: 82))
+          .frame(width: 162, height: 17)
+          .offset(y: 155)
+          .accessibilityHidden(true)
         Image(imageName!).resizable().scaledToFit().frame(width: 360, height: 400)
       } else {
         FlowLane(speed: !reduceMotion && panel.distance < 0 ? (panel.sample.mph ?? 0) : 0)
@@ -159,15 +165,16 @@ private struct OrbitRoad: View {
         let phase = (offset + elapsed * min(3.5, distance / 24) * 0.19).truncatingRemainder(dividingBy: 1)
         let colors: [Color] = [.cyan, .green, .yellow, .red, Color(red: 1, green: 0, blue: 0.51),
                                Color(red: 0.91, green: 0, blue: 1), .blue, .cyan]
-        let gradient = Gradient(colors: colors + colors.dropFirst())
+        let spectrum = colors + colors.dropFirst() + colors.dropFirst()
+        let gradient = Gradient(colors: spectrum)
         let nearCenter = CGPoint(x: (corners[0].x + corners[1].x) / 2,
                                  y: (corners[0].y + corners[1].y) / 2)
         let farCenter = CGPoint(x: (corners[2].x + corners[3].x) / 2,
                                 y: (corners[2].y + corners[3].y) / 2)
         let roadAxis = CGPoint(x: nearCenter.x - farCenter.x, y: nearCenter.y - farCenter.y)
-        let start = CGPoint(x: nearCenter.x + roadAxis.x * (phase - 1),
-                            y: nearCenter.y + roadAxis.y * (phase - 1))
-        let end = CGPoint(x: start.x + roadAxis.x * 2, y: start.y + roadAxis.y * 2)
+        let start = CGPoint(x: farCenter.x + roadAxis.x * (phase - 1),
+                            y: farCenter.y + roadAxis.y * (phase - 1))
+        let end = CGPoint(x: start.x + roadAxis.x * 3, y: start.y + roadAxis.y * 3)
         let paint = GraphicsContext.Shading.linearGradient(gradient, startPoint: start, endPoint: end)
         context.drawLayer { glow in
           glow.addFilter(.blur(radius: 12))
