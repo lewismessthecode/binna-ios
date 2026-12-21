@@ -85,12 +85,11 @@ struct CatenaryFace: View {
 
 struct TickerFace: View {
   let panel: Panel
-  @State private var lastPlateCount = 2
   @State private var flip: Flip?
 
   private struct Flip {
-    let old: [String], new: [String], start: Date, duration: Double, stagger: Double, rising: Bool
-    var end: Date { start.addingTimeInterval(duration + Double(max(old.count, new.count) - 1) * stagger) }
+    let old: [String], start: Date, duration: Double, stagger: Double, rising: Bool
+    var end: Date { start.addingTimeInterval(duration + 2 * stagger) }
   }
 
   var body: some View {
@@ -109,10 +108,9 @@ struct TickerFace: View {
         .position(x: 450, y: 351)
     }.onChange(of: panel.speed, initial: true) { previous, current in
       guard let new = Int(current) else { flip = nil; return }
-      lastPlateCount = current.count
       guard panel.distance < 0, new > 0, let old = Int(previous), old != new else { flip = nil; return }
       let rapidity = min(1, Double(abs(new - old)) / 14)
-      flip = Flip(old: previous.reversed().map(String.init), new: current.reversed().map(String.init),
+      flip = Flip(old: Self.digits(for: old),
                   start: .now, duration: 0.235 - 0.125 * rapidity,
                   stagger: 0.061 - 0.038 * rapidity, rising: new > old)
     }.onChange(of: panel.distance < 0) { _, enabled in
@@ -120,14 +118,18 @@ struct TickerFace: View {
     }
   }
 
+  /// Place order is ones, tens, hundreds; view order is its reverse. Keep all three hinges mounted.
+  private static func digits(for speed: Int) -> [String] {
+    [1, 10, 100].map { String(speed / $0 % 10) }
+  }
+
   private func board(flip: Flip? = nil, elapsed: Double = 0) -> some View {
     let missing = panel.sample.mph == nil
-    let digits = missing ? Array(repeating: "", count: lastPlateCount) : panel.speed.reversed().map(String.init)
-    let count = panel.demo ? max(flip?.old.count ?? 0, digits.count) : digits.count
+    let digits = Int(panel.speed).map(Self.digits(for:)) ?? ["", "", ""]
     return HStack(spacing: 13) {
-      ForEach(Array((0..<count).reversed()), id: \.self) { place in
-        let next = place < digits.count ? digits[place] : ""
-        let previous = flip.flatMap { place < $0.old.count ? $0.old[place] : nil } ?? ""
+      ForEach([2, 1, 0], id: \.self) { place in
+        let next = digits[place]
+        let previous = flip?.old[place] ?? next
         let progress = flip.map { min(1, max(0, (elapsed - Double(place) * $0.stagger) / $0.duration)) } ?? 1
         let animates = flip != nil && previous != next && progress < 1
         // Demo can show the old leaf. On a live source never show an obsolete digit.
