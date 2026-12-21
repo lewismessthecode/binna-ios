@@ -26,7 +26,7 @@ def material(name, color, roughness=.4, metallic=0, coat=0, emit=0):
     return mat
 
 
-paint = material('Sea-glass enamel', (.115, .415, .305), .27, .25, .48)
+paint = material('Sea-glass enamel', (.065, .34, .235), .27, .32, .34)
 seam = material('Recessed panel gap', (.021, .063, .052), .69)
 metal = material('Brushed nickel', (.59, .66, .62), .28, .76)
 black = material('Anthracite', (.028, .034, .033), .36)
@@ -192,12 +192,12 @@ for loc, power, size, color in [((-3,-4,5),475,4.0,(.89,.95,1)),
     light = b.context.object
     light.data.energy, light.data.size, light.data.color = power, size, color
     aim(light, (0,0,1))
-b.ops.object.camera_add(location=(0,-9.7,3.33))
+b.ops.object.camera_add(location=(0,-9.7,2.49))
 scene.camera = b.context.object
 scene.camera.data.lens = 76
 aim(scene.camera, (0,0,1.0))
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 28
+scene.cycles.samples = 48
 scene.cycles.use_denoising = True
 scene.render.film_transparent = True
 scene.render.resolution_x = scene.render.resolution_y = 900

@@ -127,26 +127,37 @@ struct Twins: View {
 }
 
 enum GarageCar: String, CaseIterable {
-  case sedan = "Model3", concept = "Concept", trail = "Trail", camper = "Camper"
-  case mini = "RallyMini", pickup = "CyberTruck", bike = "Moto", classic = "Speedster"
-  case grandPrix = "GrandPrix"
+  case sedan = "Model3", yellow911 = "Yellow911", crossover = "ModelY", pickup = "CyberTruck"
+  case bike = "Moto", classic = "Speedster"
+  case grandPrix = "GrandPrix", turbo = "Classic930"
+  case countach = "Countach", stratos = "Stratos"
 
   var name: String {
     switch self {
     case .sedan: "Tesla Model 3"
-    case .concept: "Concept"
-    case .trail: "Trail"
-    case .camper: "Camper"
-    case .mini: "Rally Mini"
+    case .crossover: "Tesla Model Y"
     case .pickup: "Cybertruck"
     case .bike: "Moto"
     case .classic: "Speedster"
     case .grandPrix: "Grand Prix F1"
+    case .turbo: "911 Turbo (930)"
+    case .countach: "Countach LP500S"
+    case .stratos: "Stratos HF"
+    case .yellow911: "911 GT3 RS (992)"
     }
   }
 
   var roadAsset: String { self == .pickup ? "CyberTruckRear" : rawValue }
-  var hasLargeRoadRender: Bool { self == .pickup || self == .grandPrix }
+  var roadWidth: CGFloat {
+    switch self {
+    case .pickup: 138
+    case .grandPrix: 148
+    case .bike: 91
+    case .countach: 139
+    case .stratos: 121
+    default: 130
+    }
+  }
 }
 struct Lane: View {
   @AppStorage("garageCar") private var model = GarageCar.sedan
@@ -160,22 +171,22 @@ struct Lane: View {
         .frame(width: 355, height: 400).position(x: 623, y: 200)
       // Keep the rear contact shadow attached to the vehicle across the change transition.
       ZStack(alignment: .bottom) {
-        if model.hasLargeRoadRender {
-          ZStack(alignment: .bottom) {
-            Ellipse().fill(.black.opacity(0.78))
-              .frame(width: model == .pickup ? 145 : 151, height: 18).blur(radius: 6)
-            Image(model.roadAsset).resizable().scaledToFit()
-              .frame(width: model == .pickup ? 153 : 164, height: 181, alignment: .bottom)
-          }.frame(width: 180, height: 181).scaleEffect(0.90, anchor: .bottom)
-            .position(x: 90, y: 95)
+        if model == .grandPrix {
+          // Two contact patches under the rear tires, not one floating oval.
+          HStack(spacing: 72) {
+            ForEach(0..<2) { _ in
+              Ellipse().fill(.black.opacity(0.62)).frame(width: 35, height: 8)
+            }
+          }.blur(radius: 2.5).offset(y: -11)
         } else {
-          Ellipse().fill(.black.opacity(0.82)).frame(width: model == .bike ? 64 : 123, height: 22)
-            .blur(radius: 6).position(x: 90, y: model == .concept ? 164 : model == .classic ? 172 : 182)
-          Image(model.roadAsset).resizable().scaledToFit().frame(width: 130, height: 125)
-            .position(x: 90, y: model == .concept ? 131 : 125)
+          Ellipse().fill(.black.opacity(0.72))
+            .frame(width: model == .bike ? 43 : model.roadWidth * 0.85, height: 13)
+            .blur(radius: 5).offset(y: 2)
         }
-      }.frame(width: 180, height: 204).id(model)
-        .transition(reduced ? .opacity : .offset(y: 30).combined(with: .opacity))
+        Image(model.roadAsset).resizable().scaledToFit()
+          .frame(width: model.roadWidth, height: 158, alignment: .bottom)
+      }.padding(.bottom, 20).frame(width: 180, height: 204, alignment: .bottom).id(model)
+        .transition(.opacity)
         .position(x: 623, y: 204).accessibilityHidden(true)
       Text(p.speed).font(.system(size: 174, weight: .bold, design: .rounded)).monospacedDigit()
         .tracking(-6).lineLimit(1).minimumScaleFactor(0.5)

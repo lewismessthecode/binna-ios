@@ -39,4 +39,8 @@ In Shortcuts, create a personal automation triggered by connecting to the car’
 
 Run `blender --background --python Tools/Cybertruck.py -- --save-model` from the repository root with Blender 4.3 and ImageMagick available. This writes the editable `Cybertruck.blend` locally and replaces both Cyber and Slipstream renders. Review both angles before committing the script and renders together.
 
+To rebuild the Slipstream Model Y and 911 Turbo sprites, get the corresponding GLBs listed in `ThirdPartyNotices.txt` and pass them to `Tools/ModelY.py` and `Tools/Classic930.py` using Blender Python and ImageMagick. `Tools/Studio.py` rebuilds the Model 3 rear view and turntable frames from the credited, decompressed Model 3 GLB. Run `Tools/ClassicGarage.py Countach /path/to/countach.glb` or `Tools/ClassicGarage.py Stratos /path/to/stratos.glb` under Blender Python to rebuild those rear views. Keep the attribution when distributing the renders.
+
+In Slipstream, swipe vertically while parked to change vehicles, or use the vehicle picker in Settings. Run `Tools/Yellow911.py /path/to/992.glb` with Blender Python to rebuild the yellow 911 rear sprite. The source GLB is linked in `ThirdPartyNotices.txt`.
+
 The `Preview/` captures are inputs to the [launch production scripts](Launch/Film/README.md), not a live gallery of the latest app. Keep ad hoc simulator captures outside the checkout.

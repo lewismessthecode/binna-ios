@@ -24,11 +24,11 @@ def material(name, rgb, metal=0, rough=.35, emission=0):
     shader.inputs['Emission Strength'].default_value = emission
     return m
 
-steel = material('Satin stainless', (.56,.58,.61), .78, .34)
+steel = material('Satin stainless', (.56,.58,.61), .81, .42)
 facet = material('Lower steel', (.39,.41,.44), .71, .40)
 black = material('Wheel cladding', (.019,.023,.028), .04)
 rubber = material('Rubber', (.021,.022,.024), rough=.75)
-windows = material('Smoked glass', (.027,.034,.043), .39, .14)
+windows = material('Smoked glass', (.027,.034,.043), .12, .34)
 cover = material('Tonneau', (.026,.029,.035), .19, .58)
 red = material('Tail light', (1,.012,.03), emission=2.3)
 white = material('Front light', (.76,.88,1), emission=1.9)
@@ -195,6 +195,7 @@ def aim(o, at):
 for loc, power, size, depth in [((4,-5,7),740,6,3),((-4,-2,5),1050,4,2),((3.5,6,5.2),990,6,1.6),((7,2,2.5),170,6,2)]:
     b.ops.object.light_add(type='AREA',location=loc)
     o=b.context.object; aim(o,(0,0,1)); o.data.energy=power
+    o.visible_glossy = abs(loc[0]) > 3
     o.data.shape='RECTANGLE'; o.data.size=size; o.data.size_y=depth
 b.ops.object.camera_add()
 s.camera=b.context.object
@@ -202,17 +203,19 @@ s.camera.location=(7.8,-9.4,3.96)
 aim(s.camera,(0,-.12,.98))
 s.camera.data.type="ORTHO"
 s.camera.data.ortho_scale=6.55
-s.render.engine='CYCLES'; s.cycles.samples=24; s.cycles.use_denoising=True
+s.render.engine='CYCLES'; s.cycles.samples=40; s.cycles.use_denoising=True
 s.render.resolution_x=1860; s.render.resolution_y=1420; s.render.film_transparent=True
 # Use independent compositions. The road angle is centered, with the nose pointing away.
 views = {
     'CyberTruck': ((7.8,-9.4,3.96), 6.55),
-    'CyberTruckRear': ((0,-12.8,4.05), 5.05),
+    'CyberTruckRear': ((0,-12.8,3.02), 5.05),
 }
 if __name__ == '__main__' and '--save-model' in __import__('sys').argv:
     b.ops.wm.save_as_mainfile(filepath=str(Path('Cybertruck.blend').resolve()))
 with TemporaryDirectory() as scratch:
     for name, (camera, span) in views.items():
+        if '--rear-only' in __import__('sys').argv and name != 'CyberTruckRear':
+            continue
         s.camera.location=camera; aim(s.camera,(0,-.12,.98))
         s.camera.data.type = 'PERSP' if name.endswith('Rear') else 'ORTHO'
         s.camera.data.ortho_scale=span; s.camera.data.lens=59
