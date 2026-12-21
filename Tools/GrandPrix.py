@@ -1,5 +1,6 @@
-"""Render Slipstream's Grand Prix car with Blender Python 4.3 and ImageMagick.
+"""Render Grand Prix rear or Windtunnel side artwork with Blender Python 4.3 and ImageMagick.
 Run from the project root: python Tools/GrandPrix.py /path/to/qvist-2026-assemblies.glb
+Pass --side before the model path to render the wind-tunnel profile.
 Source and license: ThirdPartyNotices.txt. The imported geometry is unmodified.
 """
 import bpy as b
@@ -9,6 +10,7 @@ from tempfile import TemporaryDirectory
 from mathutils import Vector, Matrix
 
 source = Path(sys.argv[-1]).resolve(strict=True)
+side = "--side" in sys.argv
 b.ops.wm.read_factory_settings(use_empty=True)
 b.ops.import_scene.gltf(filepath=str(source))
 s = b.context.scene
@@ -26,7 +28,7 @@ for material in b.data.materials:
     red = original[0] > 0.3 or 'rear wing' in name
     tire = 'wheel' in name
     if red:
-        shader.inputs['Base Color'].default_value = (.39,.004,.009,1)
+        shader.inputs['Base Color'].default_value = ((.36,.40,.43,1) if side else (.39,.004,.009,1))
         shader.inputs['Metallic'].default_value = .22
         shader.inputs['Roughness'].default_value = .255
         shader.inputs['Coat Weight'].default_value = .38
@@ -58,15 +60,18 @@ for loc, power, w, h, color in [
     o = b.context.object; aim(o,(0,0,.45)); o.data.energy=power; o.data.color=color
     o.data.shape='RECTANGLE'; o.data.size=w; o.data.size_y=h
 
-b.ops.object.camera_add(location=(9.5, 0, 4.65))
+b.ops.object.camera_add(location=(0,-10,1.20) if side else (9.5,0,4.65))
 s.camera = b.context.object
 s.camera.data.lens = 59
-aim(s.camera,(.05,0,.38))
+aim(s.camera,(0,0,.58) if side else (.05,0,.38))
+if side:
+    s.camera.data.type = 'ORTHO'
+    s.camera.data.ortho_scale = 6.55
 s.view_settings.view_transform = 'Khronos PBR Neutral'
 s.view_settings.exposure = -.18
 s.render.engine='CYCLES'; s.cycles.samples=32; s.cycles.use_denoising=True
-s.render.resolution_x=1220; s.render.resolution_y=1040; s.render.film_transparent=True
-name='GrandPrix'
+s.render.resolution_x=1380 if side else 1220; s.render.resolution_y=620 if side else 1040; s.render.film_transparent=True
+name='GrandPrixSide' if side else 'GrandPrix'
 folder=Path('Apex/Assets.xcassets')/(name+'.imageset'); folder.mkdir(exist_ok=True)
 with TemporaryDirectory() as scratch:
     s.render.filepath=str(Path(scratch)/(name+'.png'))

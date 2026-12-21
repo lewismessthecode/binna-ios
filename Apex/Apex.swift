@@ -221,7 +221,7 @@ struct Dashboard: View {
               Picker("Dashboard", selection: Binding(get: { face }, set: {
                 if $0 != face { face = $0; haptics.press() }
               })) {
-                ForEach(Face.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(Face.allCases, id: \.self) { Text($0.name).tag($0) }
               }.pickerStyle(.menu)
               Picker("Appearance", selection:$nightMode) {
                 Text("Automatic").tag(0); Text("Day").tag(1); Text("Night").tag(2)

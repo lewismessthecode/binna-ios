@@ -14,8 +14,8 @@ struct Panel: View {
       face.render(self)
     }.frame(width: 900, height: 400).clipped().accessibilityElement(children: .ignore)
       .accessibilityLabel(sample.mph == nil
-        ? Text("\(face.rawValue), \(String(localized: "Speed unavailable"))")
-        : Text("\(face.rawValue), \(speed) \(unit), \(sample.gear)"))
+        ? Text("\(face.name), \(String(localized: "Speed unavailable"))")
+        : Text("\(face.name), \(speed) \(unit), \(sample.gear)"))
   }
   var velocity: Double { (sample.mph ?? 0) * (metric ? 1.609344 : 1) }
   var power: String { sample.power.map { "\($0)" } ?? "–" }

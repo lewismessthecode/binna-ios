@@ -78,3 +78,13 @@
 "Connect from Settings to resume Tesla Bluetooth." = "请在设置中恢复特斯拉蓝牙连接。";
 "The dashboard opens when live speed is available." = "获取实时车速后，将自动打开上次使用的仪表。";
 "Set up while parked. Use your vehicle’s speedometer." = "请在停车后设置。车速以原车仪表为准。";
+
+"Redline" = "红区";
+"Phosphor" = "余辉";
+"Halation" = "晕光";
+"Warp" = "星跃";
+"Lightwell" = "引力井";
+"Windtunnel" = "风洞";
+"Catenary" = "悬链";
+"Ticker" = "翻牌";
+"Eclipse" = "日蚀";

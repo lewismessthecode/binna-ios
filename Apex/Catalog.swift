@@ -15,6 +15,7 @@ struct Face: RawRepresentable, Hashable, CaseIterable {
     guard let item = Self.allCases.first(where: { $0.rawValue == rawValue }) else { return nil }
     self = item
   }
+  var name: String { String(localized: String.LocalizationValue(rawValue)) }
   static let orbit = Face("Orbit", .cyan) { Orbit(panel: $0) }
   static let allCases: [Face] = [
     Face("Bento", standbyBlue) { Bento(p: $0) },
@@ -30,5 +31,14 @@ struct Face: RawRepresentable, Hashable, CaseIterable {
     Face("Horizon", .orange) { Panorama(panel: $0) },
     Face("Heritage", pearl) { Chronometer(panel: $0) },
     Face("Pure", standbyBlue) { Meridian(panel: $0) },
+    Face("Redline", .orange) { RedlineFace(panel: $0) },
+    Face("Phosphor", .green) { PhosphorFace(panel: $0) },
+    Face("Halation", .orange) { HalationFace(panel: $0) },
+    Face("Warp", ice, moving: true) { MotionStudioFace(panel: $0, style: .warp) },
+    Face("Lightwell", .purple, moving: true) { MotionStudioFace(panel: $0, style: .lightwell) },
+    Face("Windtunnel", jade, moving: true) { MotionStudioFace(panel: $0, style: .windtunnel) },
+    Face("Catenary", .white) { CatenaryFace(panel: $0) },
+    Face("Ticker", pearl) { TickerFace(panel: $0) },
+    Face("Eclipse", pearl) { EclipseFace(panel: $0) },
   ]
 }

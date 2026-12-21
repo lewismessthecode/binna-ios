@@ -109,14 +109,14 @@ struct CollectionView: View {
                   RoundedRectangle(cornerRadius: 16).stroke(
                     item == face ? item.accent : .white.opacity(0.15), lineWidth: 1.5))
                 HStack {
-                  Text(item.rawValue).font(.headline)
+                  Text(item.name).font(.headline)
                   Spacer()
                   if face == item {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(item.accent)
                   }
                 }.padding(.horizontal, 6)
               }.frame(width: 297)
-            }.buttonStyle(.plain).accessibilityLabel(item.rawValue).id(item.rawValue)
+            }.buttonStyle(.plain).accessibilityLabel(item.name).id(item.rawValue)
           }
         }.scrollTargetLayout().padding(.horizontal, 22)
       }.scrollTargetBehavior(.viewAligned).onAppear { reader.scrollTo(face.rawValue, anchor: .center) }

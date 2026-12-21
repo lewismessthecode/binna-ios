@@ -247,3 +247,5 @@ Creator: https://sketchfab.com/Qvist_Designs
 License: https://creativecommons.org/licenses/by/4.0/
 Assembly adaptation: filan214, https://github.com/filan214/F1---2026-Car-Details/blob/71fafa72b34bfbed07a01d8bc93b969246e7b4e2/dist/models/ATTRIBUTION.md
 Apex uses qvist-2026-assemblies.glb from the adaptation above. Geometry was not changed by Apex; materials were repainted, then lit, rendered and cropped for Slipstream. Only the raster render ships with the app. Not an official Ferrari or F1 team car.
+
+Windtunnel uses a separate Blender side-profile render of the same licensed Grand Prix model, with Apex graphite paint and studio lighting. Reproduce with Tools/GrandPrix.py --side.

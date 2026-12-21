@@ -32,7 +32,8 @@ In Shortcuts, create a personal automation triggered by connecting to the car’
 
 - Run the session regression checks on macOS: `swiftc Apex/DriveSession.swift Tests/DriveSessionChecks.swift -o /tmp/apex-session-check && /tmp/apex-session-check`.
 - Register instruments in `Apex/Catalog.swift` with stable IDs. Design for the shared 900 × 400 `Panel` in `Apex/Faces.swift`. Use `speedAvailability` for missing speed and `unit` for the speed unit. Do not invent data for unavailable channels.
-- Slipstream uses pre-rendered sprites, not live 3D. Cybertruck has separate dashboard and rear-view renders. Grand Prix F1 is an adaptation of Qvist_designs’ licensed concept, not a Ferrari team car. See [Third-party notices](ThirdPartyNotices.txt) and [artwork tools](Tools/) for sources and reproduction details.
+- Warp and Lightwell are abstract motion graphics; Windtunnel is an illustration, not measured airflow. These effects follow current speed, stay still when parked or without a valid reading, and respect Reduce Motion and Low Power Mode.
+- Slipstream and Windtunnel use pre-rendered sprites, not live 3D. Cybertruck has separate dashboard and rear-view renders. Grand Prix F1 is an adaptation of Qvist_designs’ licensed concept, not a Ferrari team car. See [Third-party notices](ThirdPartyNotices.txt) and [artwork tools](Tools/) for sources and reproduction details.
 
 ## Reproducing artwork
 
