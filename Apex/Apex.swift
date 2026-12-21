@@ -99,21 +99,12 @@ struct Dashboard: View {
         let now = ProcessInfo.processInfo.systemUptime
         let screen = car.session.screen(at: now)
         ZStack {
-          if screen == .waiting {
-            ConnectionLobby(source: car.source, status: car.status,
-                            pairing: car.pairing, settings: openSettings,
-                            demo: { if canEdit && car.beginDemo() { haptics.press() } },
-                            gps: selectGPS)
-              .disabled(!canEdit)
-              .transition(.opacity)
-          } else {
-            instruments(screen, data: car.session.reading(at: now))
-              .transition(.opacity)
-          }
+          instruments(screen, data: car.session.reading(at: now))
+            .transition(.opacity)
         }
         .frame(width: 900, height: 400)
         .foregroundStyle(.white)
-        .animation(reduced ? nil : .easeInOut(duration: 0.28), value: screen == .waiting)
+        .animation(reduced ? nil : .easeInOut(duration: 0.28), value: screen)
         .overlay(Color.black.opacity(shade).allowsHitTesting(false).accessibilityHidden(true))
         .scaleEffect(min(geo.size.width / 900, geo.size.height / 400))
         .frame(width: geo.size.width, height: geo.size.height)
@@ -215,6 +206,13 @@ struct Dashboard: View {
                   Button("Open iPhone Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                   }
+                }
+              }
+              if canEdit && car.session.screen(at: ProcessInfo.processInfo.systemUptime) == .waiting {
+                Button("Try Demo") {
+                  guard car.beginDemo() else { return }
+                  settings = false
+                  haptics.press()
                 }
               }
             }
@@ -333,12 +331,6 @@ struct Dashboard: View {
     haptics.press()
   }
 
-  private func selectGPS() {
-    guard canEdit, car.source != .gps else { return }
-    car.choose(.gps)
-    haptics.detent()
-  }
-
   private func openGallery() {
     guard canEdit else { return }
     controls = false
@@ -346,8 +338,32 @@ struct Dashboard: View {
     haptics.press()
   }
 
+  private var noDataStatus: LocalizedStringKey {
+    if car.pairing { return "Pairing in progress" }
+    guard let status = car.status else {
+      return car.source == .gps ? "Waiting for GPS" : "Waiting for vehicle data"
+    }
+    switch status {
+    case .gpsPermission:
+      return "Enable location in Settings"
+    case .weakGPS:
+      return "Weak GPS"
+    case .gpsUnavailable:
+      return "GPS unavailable"
+    case .gpsActive:
+      return car.source == .gps ? "GPS signal lost" : "Waiting for vehicle data"
+    case .waitingForGPS:
+      return "Waiting for GPS"
+    case .waitingForData, .connected:
+      return "Waiting for vehicle data"
+    default:
+      return LocalizedStringKey(status.rawValue)
+    }
+  }
+
   private func instruments(_ screen: DriveSession.Screen, data: Sample) -> some View {
-    ZStack {
+    let noData = screen == .waiting || screen == .interrupted
+    return ZStack {
       Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo)
         .scaleEffect(min(scale, 1 - abs(lift) / 200)).offset(y: lift)
         .id(face).transition(.opacity)
@@ -359,16 +375,17 @@ struct Dashboard: View {
         }.position(x: 838, y: 200).allowsHitTesting(false).accessibilityHidden(true)
       }
       HStack(spacing: 4) {
-        switch screen {
-        case .interrupted:
-          Text(car.source == .tesla ? LocalizedStringKey("Connection lost") : "GPS signal lost")
-            .foregroundStyle(.white.opacity(0.66))
-        case .demo:
-          Text("Simulated speed").foregroundStyle(.white.opacity(0.76))
-        case .live:
-          if controls { Text(car.source.rawValue) }
-        case .waiting:
-          EmptyView()
+        if noData {
+          Text(noDataStatus).foregroundStyle(.white.opacity(0.66))
+        } else {
+          switch screen {
+          case .demo:
+            Text("Simulated speed").foregroundStyle(.white.opacity(0.76))
+          case .live:
+            if controls { Text(car.source.rawValue) }
+          case .waiting, .interrupted:
+            EmptyView()
+          }
         }
         Spacer()
         if screen == .demo {
@@ -378,7 +395,12 @@ struct Dashboard: View {
             haptics.detent()
           }.padding(.horizontal, 14).frame(minHeight: 52).contentShape(Rectangle())
         }
-        if controls && canEdit {
+        if noData && canEdit {
+          Button(action: openSettings) {
+            Image(systemName: "slider.horizontal.3").font(.system(size: 21, weight: .semibold))
+              .frame(width: 52, height: 52).contentShape(Rectangle())
+          }.accessibilityLabel("Settings")
+        } else if controls && canEdit {
           Button(action: openGallery) {
             Image(systemName: "square.grid.2x2").font(.system(size: 21, weight: .semibold))
               .frame(width: 52, height: 52).contentShape(Rectangle())
@@ -393,10 +415,10 @@ struct Dashboard: View {
     }
     .contentShape(Rectangle())
     .onTapGesture { if canEdit { controls.toggle(); hintID += 1 } }
-    .onLongPressGesture { openGallery() }
+    .onLongPressGesture { if !noData { openGallery() } }
     .gesture(
       DragGesture(minimumDistance: 30).onEnded { value in
-        guard phase == .active, car.session.screen(at: ProcessInfo.processInfo.systemUptime) != .waiting else { return }
+        guard phase == .active else { return }
         let dx = value.translation.width, dy = value.translation.height
         if abs(dy) > abs(dx) * 1.2 {
           guard canEdit else { return }
