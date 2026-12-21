@@ -165,29 +165,33 @@ struct Lane: View {
   let p: Panel
   var body: some View {
     ZStack {
-      FlowLane(speed: !reduced && p.distance < 0 ? (p.sample.mph ?? 0) : 0)
-        .saturation(p.sample.mph == nil ? 0 : 1)
-        .opacity(p.sample.mph == nil ? 0.28 : 1)
-        .frame(width: 355, height: 400).position(x: 623, y: 200)
-      // Keep the rear contact shadow attached to the vehicle across the change transition.
-      ZStack(alignment: .bottom) {
-        if model == .grandPrix {
-          // Two contact patches under the rear tires, not one floating oval.
-          HStack(spacing: 72) {
-            ForEach(0..<2) { _ in
-              Ellipse().fill(.black.opacity(0.62)).frame(width: 35, height: 8)
-            }
-          }.blur(radius: 2.5).offset(y: -11)
-        } else {
-          Ellipse().fill(.black.opacity(0.72))
-            .frame(width: model == .bike ? 43 : model.roadWidth * 0.85, height: 13)
-            .blur(radius: 5).offset(y: 2)
-        }
-        Image(model.roadAsset).resizable().scaledToFit()
-          .frame(width: model.roadWidth, height: 158, alignment: .bottom)
-      }.padding(.bottom, 20).frame(width: 180, height: 204, alignment: .bottom).id(model)
-        .transition(.opacity)
-        .position(x: 623, y: 204).accessibilityHidden(true)
+      if model == .turbo {
+        SlipstreamOrbit(panel: p).position(x: 623, y: 200)
+      } else {
+        FlowLane(speed: !reduced && p.distance < 0 ? (p.sample.mph ?? 0) : 0)
+          .saturation(p.sample.mph == nil ? 0 : 1)
+          .opacity(p.sample.mph == nil ? 0.28 : 1)
+          .frame(width: 355, height: 400).position(x: 623, y: 200)
+        // Keep the rear contact shadow attached to the vehicle across the change transition.
+        ZStack(alignment: .bottom) {
+          if model == .grandPrix {
+            // Two contact patches under the rear tires, not one floating oval.
+            HStack(spacing: 72) {
+              ForEach(0..<2) { _ in
+                Ellipse().fill(.black.opacity(0.62)).frame(width: 35, height: 8)
+              }
+            }.blur(radius: 2.5).offset(y: -11)
+          } else {
+            Ellipse().fill(.black.opacity(0.72))
+              .frame(width: model == .bike ? 43 : model.roadWidth * 0.85, height: 13)
+              .blur(radius: 5).offset(y: 2)
+          }
+          Image(model.roadAsset).resizable().scaledToFit()
+            .frame(width: model.roadWidth, height: 158, alignment: .bottom)
+        }.padding(.bottom, 20).frame(width: 180, height: 204, alignment: .bottom).id(model)
+          .transition(.opacity)
+          .position(x: 623, y: 204).accessibilityHidden(true)
+      }
       Text(p.speed).font(.system(size: 174, weight: .bold, design: .rounded)).monospacedDigit()
         .tracking(-6).lineLimit(1).minimumScaleFactor(0.5)
         .frame(width: 310).speedAvailability(p, width: 96, height: 8).position(x: 244, y: 177)
@@ -273,7 +277,7 @@ private struct RainbowTrack: View {
   }
 }
 
-private struct FlowLane: View {
+struct FlowLane: View {
   let speed: Double
   @State private var origin = ProcessInfo.processInfo.systemUptime
   @State private var offset = 0.0
