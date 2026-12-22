@@ -424,11 +424,10 @@ struct Dashboard: View {
                            y: 200 + lift + (235 - 200 - 75) * panelScale,
                            width: 240 * panelScale, height: 150 * panelScale)
     return ZStack {
-      Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo)
+      Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo, garageCar: face == .slipstream ? model : nil)
         .environment(\.slipstreamAngle, angle)
         .environment(\.roadElevation, elevation)
         .environment(\.dashboardRoad, true)
-        .environment(\.preloadGarage, canEdit && !settings && !gallery && !economical)
         .scaleEffect(panelScale).offset(y: lift)
         .id(face).transition(.opacity)
       if indicator && dotCount > 0 && canEdit && !settings && !gallery {

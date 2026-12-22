@@ -136,7 +136,7 @@ struct Lane: View {
   let p: Panel
   var body: some View {
     ZStack {
-      SlipstreamOrbit(panel: p, car: model).position(x: 623, y: 200)
+      SlipstreamOrbit(panel: p, car: p.garageCar ?? model).position(x: 623, y: 200)
       Text(p.speed).font(.system(size: 174, weight: .bold, design: .rounded)).monospacedDigit()
         .tracking(-6).lineLimit(1).minimumScaleFactor(0.5)
         .frame(width: 310).speedAvailability(p, width: 96, height: 8).position(x: 244, y: 177)

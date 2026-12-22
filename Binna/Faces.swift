@@ -5,6 +5,7 @@ let ice = Color(red: 0.61, green: 0.93, blue: 1)
 struct Panel: View {
   let face: Face, sample: Sample, metric: Bool, distance: Double
   var demo = false
+  var garageCar: GarageCar? = nil
   var speed: String {
     sample.mph.map { String(Int(($0 * (metric ? 1.609344 : 1)).rounded())) } ?? "–"
   }
