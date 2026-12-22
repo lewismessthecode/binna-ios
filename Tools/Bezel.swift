@@ -41,5 +41,5 @@ for warm in [false, true] {
     intent: .defaultIntent)!
   let file = warm ? "Bronze" : "Steel"
   try NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])!.write(
-    to: URL(fileURLWithPath: "Apex/Assets.xcassets/" + file + ".imageset/" + file + ".png"))
+    to: URL(fileURLWithPath: "Binna/Assets.xcassets/" + file + ".imageset/" + file + ".png"))
 }

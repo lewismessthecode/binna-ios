@@ -1,4 +1,4 @@
-"""Generate Apex's Cybertruck illustration with Blender Python 4.3 and ImageMagick.
+"""Generate Binna's Cybertruck illustration with Blender Python 4.3 and ImageMagick.
 From the project root: blender --background --python Tools/Cybertruck.py
 Append -- --save-model to also export Cybertruck.blend for editing.
 No external geometry or textures are used.
@@ -221,7 +221,7 @@ with TemporaryDirectory() as scratch:
         s.camera.data.ortho_scale=span; s.camera.data.lens=59
         s.render.filepath=str(Path(scratch)/(name+'.png'))
         b.ops.render.render(write_still=True)
-        folder=Path('Apex/Assets.xcassets')/(name+'.imageset')
+        folder=Path('Binna/Assets.xcassets')/(name+'.imageset')
         folder.mkdir(exist_ok=True)
         subprocess.run(['magick',s.render.filepath,'-trim','+repage','-resize','1600x1600>',
                         str(folder/(name+'.png'))],check=True)

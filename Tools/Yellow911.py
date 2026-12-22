@@ -84,7 +84,7 @@ s.camera.data.lens = 66
 s.render.engine = "CYCLES"
 s.cycles.use_denoising = True
 s.render.film_transparent = True
-assets = Path("Apex/Assets.xcassets")
+assets = Path("Binna/Assets.xcassets")
 
 
 def write_asset(name, src, extension, *args):

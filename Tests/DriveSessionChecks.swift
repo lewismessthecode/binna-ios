@@ -1,6 +1,6 @@
 import Foundation
 
-/// Run outside Xcode: swiftc Apex/DriveSession.swift Tests/DriveSessionChecks.swift -o /tmp/apex-session-check && /tmp/apex-session-check
+/// Run outside Xcode: swiftc Binna/DriveSession.swift Tests/DriveSessionChecks.swift -o /tmp/binna-session-check && /tmp/binna-session-check
 @main struct DriveSessionChecks {
   static func main() {
     var session = DriveSession()

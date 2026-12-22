@@ -82,7 +82,7 @@ s.cycles.use_denoising = True
 s.render.film_transparent = True
 s.render.resolution_x, s.render.resolution_y = 960, 600
 s.render.image_settings.file_format = "PNG"
-assets = Path("Apex/Assets.xcassets")
+assets = Path("Binna/Assets.xcassets")
 with TemporaryDirectory() as tmp:
     s.render.filepath = tmp + "/view.png"
     frames = () if "--rear-only" in sys.argv else range(72)

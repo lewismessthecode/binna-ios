@@ -332,6 +332,6 @@ if slug == 'Trueno':
         box('Rear lamp', (sign*0.525,-2.133,0.71), (0.42,0.012,0.078), lamp)
 
 b.ops.object.select_all(action='SELECT')
-b.ops.wm.usd_export(filepath=str(Path('Apex/Road' + vehicle.slug + '.usdz').resolve()),
+b.ops.wm.usd_export(filepath=str(Path('Binna/Road' + vehicle.slug + '.usdz').resolve()),
     selected_objects_only=True, export_animation=False, export_materials=True,
     convert_orientation=True, export_global_forward_selection='NEGATIVE_Z', export_global_up_selection='Y')

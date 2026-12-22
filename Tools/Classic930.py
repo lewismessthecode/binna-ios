@@ -73,7 +73,7 @@ s.render.film_transparent = True
 with TemporaryDirectory() as temp:
     s.render.filepath = str(Path(temp) / "930.png")
     b.ops.render.render(write_still=True)
-    folder = Path("Apex/Assets.xcassets/Classic930.imageset")
+    folder = Path("Binna/Assets.xcassets/Classic930.imageset")
     folder.mkdir(exist_ok=True)
     subprocess.run(
         [

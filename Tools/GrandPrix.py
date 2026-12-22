@@ -72,7 +72,7 @@ s.view_settings.exposure = -.18
 s.render.engine='CYCLES'; s.cycles.samples=32 if side else 48; s.cycles.use_denoising=True
 s.render.resolution_x=1380 if side else 1220; s.render.resolution_y=620 if side else 1040; s.render.film_transparent=True
 name='GrandPrixSide' if side else 'GrandPrix'
-folder=Path('Apex/Assets.xcassets')/(name+'.imageset'); folder.mkdir(exist_ok=True)
+folder=Path('Binna/Assets.xcassets')/(name+'.imageset'); folder.mkdir(exist_ok=True)
 with TemporaryDirectory() as scratch:
     s.render.filepath=str(Path(scratch)/(name+'.png'))
     b.ops.render.render(write_still=True)

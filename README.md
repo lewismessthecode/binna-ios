@@ -2,7 +2,7 @@
 
 A native landscape iPhone dashboard with 13 instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
 
-<img src="Apex/Assets.xcassets/AppIcon.appiconset/Binna.png" width="128" alt="Binna — white owl wearing goggles">
+<img src="Binna/Assets.xcassets/AppIcon.appiconset/Binna.png" width="128" alt="Binna — white owl wearing goggles">
 
 [Launch media archive (original Apex branding) and rebuild instructions](Launch/Film/README.md)
 
@@ -10,7 +10,7 @@ The film and poster use simulated readings. Slipstream is an illustration, not l
 
 ## Getting started
 
-1. Open `Apex.xcodeproj` in Xcode. Select the `Apex` scheme and an iPhone on iOS 17 or later. If building for your own phone, select your development team in Signing & Capabilities.
+1. Open `Binna.xcodeproj` in Xcode. Select the `Binna` scheme and an iPhone on iOS 17 or later. If building for your own phone, select your development team in Signing & Capabilities.
 2. On the waiting screen, open **Settings** to configure Tesla Bluetooth, or tap **Use GPS** and allow location access. Neither source shows a number until it has a fresh, valid speed reading.
 3. Tap **Try Demo** while parked to preview the dashboards. The screen labels simulated speed throughout. Demo never changes the selected live source. Tap **Exit Demo** to return; a fresh live reading, backgrounding, or Open Dashboard also ends Demo.
 
@@ -30,8 +30,8 @@ In Shortcuts, create a personal automation triggered by connecting to the car’
 
 ## Development
 
-- Run the session regression checks on macOS: `swiftc Apex/DriveSession.swift Tests/DriveSessionChecks.swift -o /tmp/apex-session-check && /tmp/apex-session-check`.
-- Register instruments in `Apex/Catalog.swift` with stable IDs. Design for the shared 900 × 400 `Panel` in `Apex/Faces.swift`. Use `speedAvailability` for missing speed and `unit` for the speed unit. Do not invent data for unavailable channels.
+- Run the session regression checks on macOS: `swiftc Binna/DriveSession.swift Tests/DriveSessionChecks.swift -o /tmp/binna-session-check && /tmp/binna-session-check`.
+- Register instruments in `Binna/Catalog.swift` with stable IDs. Design for the shared 900 × 400 `Panel` in `Binna/Faces.swift`. Use `speedAvailability` for missing speed and `unit` for the speed unit. Do not invent data for unavailable channels.
 - Warp is abstract motion graphics; Windtunnel is an illustration, not measured airflow. These effects follow current speed, stay still when parked or without a valid reading, and respect Reduce Motion and Low Power Mode.
 - Slipstream and Windtunnel use pre-rendered sprites, not live 3D. Cybertruck has separate dashboard and rear-view renders. Grand Prix F1 is an adaptation of Qvist_designs’ licensed concept, not a Ferrari team car. See [Third-party notices](ThirdPartyNotices.txt) and [artwork tools](Tools/) for sources and reproduction details.
 

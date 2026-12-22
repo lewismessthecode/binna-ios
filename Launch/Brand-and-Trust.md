@@ -1,6 +1,6 @@
 # Binna · 品牌与信任
 
-应用显示名称为 **Binna**，使用[白色护目镜猫头鹰图标](../Apex/Assets.xcassets/AppIcon.appiconset/Binna.png)。Xcode 工程与 Scheme 沿用 Apex，保留原 Bundle ID 和钥匙串服务标识，以支持覆盖升级。
+应用显示名称为 **Binna**，使用[白色护目镜猫头鹰图标](../Binna/Assets.xcassets/AppIcon.appiconset/Binna.png)。Xcode 工程与 Scheme 使用 Binna，保留原 Bundle ID 和钥匙串服务标识，以支持覆盖升级。
 
 ## 设置内与商店文案
 

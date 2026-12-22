@@ -166,7 +166,7 @@ s.render.resolution_x = s.render.resolution_y = 1080
 with TemporaryDirectory() as tmp:
     s.render.filepath = tmp + "/view.png"
     b.ops.render.render(write_still=True)
-    folder = Path("Apex/Assets.xcassets") / "Moto.imageset"
+    folder = Path("Binna/Assets.xcassets") / "Moto.imageset"
     subprocess.run(
         [
             "magick",
