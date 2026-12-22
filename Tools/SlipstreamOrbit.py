@@ -165,7 +165,7 @@ for part in list(scene.objects):
     mat = part.active_material
     if not mat: continue
     name = mat.name
-    if slug == 'Model3' and name in ('breaklight_l', 'right_rear_light', 'tembus_red.0'):
+    if (slug == 'Model3' and name in ('breaklight_l', 'right_rear_light', 'tembus_red.0')) or (slug == 'Trueno' and name in ('LampCovers', 'TailightFrame')):
         # A single source material covers lenses at both ends of the car.
         clear = mat.copy()
         clear.name = 'FrontLens_' + name
@@ -280,6 +280,18 @@ def box(name, pos, size, material, bevel=0.003):
     b.ops.object.modifier_apply(modifier=edge.name)
     return obj
 
+
+if slug == 'Countach':
+    # Close the open underside between the axles and behind the side scoops.
+    liner = finish('Undertray', (0.009,0.012,0.016), 0.12, 0.54)
+    box('Floor', (0,-0.04,0.219), (1.74,1.85,0.085), liner)
+    box('Tunnel', (0,0,0.23), (1.18,3.75,0.09), liner)
+    box('Cockpit', (0,0.26,0.48), (1.54,1.34,0.42), liner)
+    box("Engine bay", (0,-1.08,0.69), (1.64,1.26,0.065), liner)
+    box("Intake backing", (0,-0.58,0.57), (1.53,0.43,0.38), liner)
+    for part in scene.objects:
+        if part.name.startswith('Glazing'):
+            part.active_material = finish('Smoke', (0.009,0.018,0.031), 0.43, 0.15)
 
 if slug == 'Truck':
     alloy = finish('Machined alloy', (0.32,0.35,0.39), 0.82, 0.24)

@@ -242,7 +242,9 @@ struct Dashboard: View {
                 })) {
                   ForEach(GarageCar.allCases, id: \.self) { Text($0.name).tag($0) }
                 }.pickerStyle(.menu).disabled(!canEdit)
-                PaintPicker(car: model).id(model).disabled(!canEdit)
+                if model != .stratos && model != .neon {
+                  PaintPicker(car: model).id(model).disabled(!canEdit)
+                }
               }
               Picker("Speed", selection: $metric) {
                 Text("km/h").tag(true)
@@ -304,7 +306,11 @@ struct Dashboard: View {
               Link("Cybertruck · A Certain Duck", destination: URL(string: "https://sketchfab.com/3d-models/1ab0c3f248fa47019c4311abce9731a0")!)
               Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
               Link("Stratos HF · James Slater", destination: URL(string: "https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547")!)
-              Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
+              Link("Cyberpunk car · 4d_Bob", destination: URL(string: "https://sketchfab.com/3d-models/b4301ff99d214d16a7a43708a5866bf0")!)
+              Text("CC BY 4.0 · Original liveries, adapted for rotating wheels.").font(.footnote)
+              Link("Ferrari F40 · Black Snow", destination: URL(string: "https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70")!)
+              Link("BMW M3 E30 · Artem P", destination: URL(string: "https://sketchfab.com/3d-models/bmw-m3-e30-6d67d12a2abe4e119842f65e46fa2f67")!)
+              Link("CC BY 4.0 · Adapted paint, lamps and rolling wheels.", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!).font(.footnote)
               Link("F1 2026 concept · Qvist_designs", destination: URL(string: "https://sketchfab.com/3d-models/f1-2026-concept-polygon-model-ea3bde709b1e4dc9b0ec8557d106ed42")!)
               Text("CC BY 4.0 · Assembly adaptation via filan214. Repainted and rendered for Slipstream.").font(.footnote)
               Link("CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)

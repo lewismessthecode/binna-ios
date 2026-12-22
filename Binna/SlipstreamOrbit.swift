@@ -31,8 +31,11 @@ private extension GarageCar {
     let key = self == .turbo ? "930" : rawValue
     let color: CoachPaint = switch self {
     case .turbo: .graphite
+    case .f40: .scarlet
+    case .m3: .blue
+    case .formula: .silver
     case .pickup: .silver
-    case .sedan, .countach, .trueno: .pearl
+    case .sedan, .countach, .trueno, .stratos, .neon: .pearl
     }
     return AppStorage(wrappedValue: color, "paint" + key)
   }
@@ -51,6 +54,9 @@ struct PaintPicker: View {
 }
 
 struct SlipstreamOrbit: View {
+  @AppStorage private var f40: CoachPaint
+  @AppStorage private var m3: CoachPaint
+  @AppStorage private var formula: CoachPaint
   @AppStorage private var turbo: CoachPaint
   @AppStorage private var countach: CoachPaint
   @AppStorage private var sedan: CoachPaint
@@ -58,11 +64,15 @@ struct SlipstreamOrbit: View {
   @AppStorage private var trueno: CoachPaint
   private var paint: CoachPaint {
     switch car {
+    case .f40: f40
+    case .m3: m3
+    case .formula: formula
     case .turbo: turbo
     case .countach: countach
     case .sedan: sedan
     case .pickup: truck
     case .trueno: trueno
+    case .stratos, .neon: .pearl
     }
   }
   let panel: Panel
@@ -74,6 +84,9 @@ struct SlipstreamOrbit: View {
   init(panel: Panel, car: GarageCar) {
     self.panel = panel
     self.car = car
+    _f40 = GarageCar.f40.paintPreference
+    _m3 = GarageCar.m3.paintPreference
+    _formula = GarageCar.formula.paintPreference
     _turbo = GarageCar.turbo.paintPreference
     _countach = GarageCar.countach.paintPreference
     _sedan = GarageCar.sedan.paintPreference
@@ -174,6 +187,7 @@ private struct RoadScene: UIViewRepresentable {
         vehicle.entity.removeFromParent()
         garage[key] = nil
       }
+      recent.removeAll { garage[$0] == nil }
     }
 
     private let root = AnchorEntity(world: .zero)
@@ -190,6 +204,8 @@ private struct RoadScene: UIViewRepresentable {
     private var selection: (car: GarageCar, paint: CoachPaint)?
     private var visible: Vehicle?
     private var garage: [GarageCar: Vehicle] = [:]
+    private var recent: [GarageCar] = []
+    private let garageLimit = 3
     private var loader: Task<Void, Never>?
     private let rear = UIImageView()
 
@@ -209,17 +225,18 @@ private struct RoadScene: UIViewRepresentable {
           guard let axle = entity.findEntity(named: name) else { return nil }
           return (axle, max(0.2, axle.visualBounds(relativeTo: entity).extents.y / 2))
         }
-        prepareMaterials(entity)
+        prepareMaterials(entity, car: car)
         repaint(paint, on: car)
         entity.isEnabled = false
       }
 
-      private func prepareMaterials(_ part: Entity, parentName: String = "") {
+      private func prepareMaterials(_ part: Entity, parentName: String = "", car: GarageCar) {
         let name = parentName + part.name
         if part.components[ModelComponent.self] != nil {
           if name.contains("Glazing") {
             var glass = PhysicallyBasedMaterial()
             glass.baseColor = .init(tint: UIColor(red: 0.09, green: 0.14, blue: 0.19, alpha: 1))
+            if car == .countach || car == .f40 { glass.faceCulling = .none }
             glass.roughness = 0.09
             glass.metallic = 0.52
             glass.clearcoat = 0.78
@@ -237,7 +254,7 @@ private struct RoadScene: UIViewRepresentable {
             replaceMaterials(on: part, with: trim)
           }
         }
-        for child in part.children { prepareMaterials(child, parentName: name) }
+        for child in part.children { prepareMaterials(child, parentName: name, car: car) }
       }
 
       func repaint(_ paint: CoachPaint, on car: GarageCar) {
@@ -245,6 +262,7 @@ private struct RoadScene: UIViewRepresentable {
         self.paint = paint
         var material = PhysicallyBasedMaterial()
         material.baseColor = .init(tint: paint.color)
+        if car == .countach || car == .f40 || car == .formula { material.faceCulling = .none }
         material.roughness = car == .turbo ? 0.25 : car == .pickup ? 0.27 : 0.21
         material.metallic = car == .turbo ? 0.27 : car == .pickup ? 0.82 : 0.4
         material.clearcoat = car == .turbo ? 0.78 : car == .pickup ? 0.24 : 0.92
@@ -297,6 +315,12 @@ private struct RoadScene: UIViewRepresentable {
     }
 
     private func show(_ vehicle: Vehicle, car: GarageCar, paint: CoachPaint) {
+      recent.removeAll { $0 == car }
+      recent.append(car)
+      while recent.count > garageLimit {
+        let oldest = recent.removeFirst()
+        garage.removeValue(forKey: oldest)?.entity.removeFromParent()
+      }
       vehicle.repaint(paint, on: car)
       vehicle.entity.isEnabled = true
       visible = vehicle
@@ -324,7 +348,8 @@ private struct RoadScene: UIViewRepresentable {
         guard let data = img?.pngData() else { throw CocoaError(.fileWriteUnknown) }
         try data.write(to: dir.appending(path: name + ".png"))
       }
-      for car in GarageCar.allCases {
+      let frames = ProcessInfo.processInfo.arguments
+      for car in GarageCar.allCases where !frames.contains("-selectedRearFrames") || frames.contains(car.rawValue) {
         let model = try await Self.loadModel(car)
         let vehicle = Vehicle(model, car: car, paint: .pearl)
         aim(at: car, yaw: 0, elevation: 0)

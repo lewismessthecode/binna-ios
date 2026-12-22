@@ -253,21 +253,27 @@ Lamborghini Countach LP500S, by SDC Performance; rims by Lexyc16, CC BY 4.0.
 Source: https://sketchfab.com/3d-models/lamborghini-countach-lp500s-special-500k-views-32e9ee8d129e4c2992e1753b4fc3094c
 GLB: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-055/32e9ee8d129e4c2992e1753b4fc3094c.glb
 License: https://creativecommons.org/licenses/by/4.0/
-Binna repainted the Countach body, normalized the scale, and created a rear illustration and a modified USDZ with separate paint and glazing for RealityKit. This is an independent illustration, not a factory asset or manufacturer-endorsed model.
+Binna added an undertray and cabin liner, repainted the Countach body, normalized the scale, and created a rear illustration and a modified USDZ with separate paint and glazing for RealityKit. This is an independent illustration, not a factory asset or manufacturer-endorsed model.
 
 Lancia Stratos HF rally model, by James Slater, CC BY 4.0.
 Source: https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547
 GLB: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-044/76dfbe905346419d817fa03d1e46e547.glb
 
 For both: https://creativecommons.org/licenses/by/4.0/
-Binna replaced body paint (including the Stratos livery), normalized the scale, and lit and rendered the rear views for Slipstream. Only the renders ship; these are independent illustrations, not factory assets.
+Binna replaced body paint (including the Stratos livery), normalized the scale, and lit and rendered the rear views for Slipstream. The Stratos also ships as a separate USDZ retaining its original rally livery, with modified glazing and articulated wheels. These are independent illustrations, not factory assets. Livery marks are not endorsements.
+
+Cyberpunk car by 4d_Bob, CC BY 4.0 per the creator’s Sketchfab listing (checked 2026-12-22).
+Source: https://sketchfab.com/3d-models/cyberpunk-car-b4301ff99d214d16a7a43708a5866bf0
+GLB: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-159/b4301ff99d214d16a7a43708a5866bf0.glb
+The archive has an earlier CC BY-NC 4.0 notice; the current listing for this UID grants CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Binna normalized the scale, separated the wheels and converted the textured mesh to USDZ. Rebuild Neon and Stratos using Tools/RoadCollection.py.
 
 Grand Prix F1 — F1 2026 concept (polygon model), by Qvist_designs, CC BY 4.0.
 Original: https://sketchfab.com/3d-models/f1-2026-concept-polygon-model-ea3bde709b1e4dc9b0ec8557d106ed42
 Creator: https://sketchfab.com/Qvist_Designs
 License: https://creativecommons.org/licenses/by/4.0/
 Assembly adaptation: filan214, https://github.com/filan214/F1---2026-Car-Details/blob/71fafa72b34bfbed07a01d8bc93b969246e7b4e2/dist/models/ATTRIBUTION.md
-Binna uses qvist-2026-assemblies.glb from the adaptation above. Geometry was not changed by Binna; materials were repainted, then lit, rendered and cropped. Only raster renders ship with the app. Not an official Ferrari or F1 team car.
+Binna uses qvist-2026-assemblies.glb from the adaptation above. Geometry was not changed by Binna; materials were repainted, then lit, rendered and cropped. The interactive RoadF1.usdz also uses this assembly, rescaled with independent axles and adjustable paint. Not an official Ferrari or F1 team car.
 
 Windtunnel and Slipstream use side and centered low rear views of the same licensed Grand Prix model with satin silver-gray paint. Reproduce the side view with Tools/GrandPrix.py --side and the rear view without --side.
 
@@ -275,11 +281,22 @@ Yellow Porsche 911 GT3 RS — 992, independent WillItBlender study, CC0 1.0 (sou
 Source: https://willitblender.dev/assets/631920c3-eed7-415e-a7b6-c936a14dd682
 GLB: https://willitblender.dev/api/public/download/631920c3-eed7-415e-a7b6-c936a14dd682
 License: https://creativecommons.org/publicdomain/zero/1.0/
-Binna adjusted paint and glass, omitted branding meshes, and rendered the rear view. Only the renders ship. Not an official Porsche model or an asset from the reference app.
+Binna adjusted paint and glass, omitted branding meshes, and rendered the rear view. Not an official Porsche model or an asset from the reference app.
 
-Toyota AE86 Sprinter Trueno Zenki by Martin Trafas (Bexxie), CC BY 4.0.
+Toyota AE86 Sprinter Trueno Zenki (front lenses separated from tail lamps) by Martin Trafas (Bexxie), CC BY 4.0.
 https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
 Tesla Cybertruck by A Certain Duck (PolyDucky), CC BY 4.0.
 https://sketchfab.com/3d-models/tesla-cybertruck-1ab0c3f248fa47019c4311abce9731a0
 License: https://creativecommons.org/licenses/by/4.0/
 These and the credited Ameer Studio Model 3 are adapted USDZ models with revised materials, scale and rolling axles. The AE86 omits cockpit parts. Independent illustrations, not manufacturer assets.
+
+Slipstream — interactive road collection (Blender 5.3, Tools/RoadCollection.py)
+Ferrari F40 by Black Snow (BlackSnow02), CC BY 4.0.
+Source: https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70
+F40 input: scene.gltf and scene.bin from https://github.com/VigneshMurugesan15/ferrari-f40-3d/tree/93b99ae80b2867979e3e94c75f3def5fa8253c2d/public/models/ferrari_f40
+BMW M3 E30 by Artem P (temp0.crazy), CC BY 4.0.
+Source: https://sketchfab.com/3d-models/bmw-m3-e30-6d67d12a2abe4e119842f65e46fa2f67
+M3 input: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-134/6d67d12a2abe4e119842f65e46fa2f67.glb
+F1 input: https://raw.githubusercontent.com/filan214/F1---2026-Car-Details/71fafa72b34bfbed07a01d8bc93b969246e7b4e2/dist/models/qvist-2026-assemblies.glb (Qvist_designs and filan214, credited above).
+License: https://creativecommons.org/licenses/by/4.0/
+Adaptations: normalized orientation and scale, separated moving wheel assemblies, straightened M3 steering, adjusted lighting materials and paint, exported as USDZ. Independent artwork; no manufacturer or team endorsement.

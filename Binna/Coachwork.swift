@@ -104,6 +104,8 @@ struct Trio: View {
 enum GarageCar: String, CaseIterable {
   case sedan = "Model3", pickup = "CyberTruck", turbo = "Classic930"
   case countach = "Countach", trueno = "Trueno"
+  case stratos = "Stratos", neon = "Neon"
+  case f40 = "F40", m3 = "M3", formula = "F1"
 
   var name: String {
     switch self {
@@ -112,6 +114,11 @@ enum GarageCar: String, CaseIterable {
     case .turbo: "911 Turbo (930)"
     case .trueno: "Toyota AE86 Trueno"
     case .countach: "Countach LP500S"
+    case .f40: "Ferrari F40"
+    case .m3: "BMW M3 (E30)"
+    case .formula: "Grand Prix · F1 2026"
+    case .stratos: "Lancia Stratos HF · Rally"
+    case .neon: "Cyberpunk · Low Poly"
     }
   }
 
@@ -128,6 +135,9 @@ enum GarageCar: String, CaseIterable {
     case .trueno: "RoadTrueno"
     case .countach: "RoadCountach"
     case .turbo: "Road930"
+    case .f40, .m3, .formula: "Road" + rawValue
+    case .stratos: "RoadStratos"
+    case .neon: "RoadNeon"
     }
   }
 }
