@@ -1,18 +1,7 @@
-"""Build 72-view Slipstream car orbits and matching tire contact outlines.
-
-Run from the repository root with Blender 4.3+ and ImageMagick installed:
-  blender --background --python Tools/SlipstreamOrbit.py -- 930 /path/to/930.glb
-  blender --background --python Tools/SlipstreamOrbit.py -- Countach /path/to/countach.glb
-
-The cars remain transparent 2x sprites. Each angle gets a measured ground
-contact outline so SwiftUI can rotate the live rainbow with the vehicle.
-"""
-
+"""Run blender --background --python Tools/SlipstreamOrbit.py -- 930|Countach|Model3|Truck|Trueno source.glb"""
 from __future__ import annotations
 
-import json
 import math
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,45 +9,32 @@ from pathlib import Path
 import bpy as b
 from mathutils import Matrix, Vector
 
-FRAME_COUNT = 72
-WIDTH, HEIGHT = 360, 400
-PIXEL_SCALE = 2
-ASSET_ROOT = Path("Apex/Assets.xcassets")
-
-
 @dataclass(frozen=True)
 class Vehicle:
     slug: str
     paint_material: str
     paint_color: tuple[float, float, float, float]
-    default_index: int
     remove_objects: frozenset[str] = frozenset()
     sticker_materials: frozenset[str] = frozenset()
     normalize_length: float | None = None
-    camera_side: int = -1
-    camera_distance: float = 8.5
-    camera_height: float = 2.1
-    target_height: float = 0.75
 
 
 VEHICLES = {
+    "Model3": Vehicle("Model3", "primary", (0.14, 0.17, 0.22, 1)),
+    "Truck": Vehicle("Truck", "Base", (0.35, 0.38, 0.4, 1)),
+    "Trueno": Vehicle("Trueno", "Primary", (0.84, 0.82, 0.78, 1)),
     "930": Vehicle(
         slug="930",
         paint_material="paint",
         paint_color=(0.64, 0.008, 0.038, 1),
-        default_index=36,
         remove_objects=frozenset({"Object_107"}),
         sticker_materials=frozenset({"material_0", "930_stickers"}),
     ),
     "Countach": Vehicle(
         slug="Countach",
         paint_material="CARO",
-        paint_color=(0.92, 0.012, 0.31, 1),
-        default_index=0,
+        paint_color=(0.83, 0.85, 0.88, 1),
         normalize_length=4.5,
-        camera_distance=12.5,
-        camera_height=2.25,
-        target_height=0.8,
     ),
 }
 
@@ -66,7 +42,7 @@ args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 if len(args) != 2 or args[0] not in VEHICLES:
     raise SystemExit(
         "usage: blender --background --python Tools/SlipstreamOrbit.py -- "
-        "930|Countach /path/to/model.glb"
+        "930|Countach|Model3|Truck|Trueno /path/to/model.glb"
     )
 vehicle = VEHICLES[args[0]]
 source = Path(args[1]).resolve(strict=True)
@@ -141,103 +117,180 @@ if vehicle.slug == "930":
             plate.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"],
         )
 
-scene.world = b.data.worlds.new(f"Slipstream {vehicle.slug} midnight softbox")
-scene.world.color = (0.1, 0.12, 0.16)
+
+# Flatten the source hierarchy. Both cars face +Y in Blender and -Z in RealityKit.
+slug = vehicle.slug
+for obj in scene.objects:
+    if obj.type != 'MESH' or not obj.active_material:
+        continue
+    name = obj.active_material.name
+    if slug == 'Trueno' and name.startswith(('Interior', 'Steering', 'Seatbelt', 'LicensePlate')):
+        obj.hide_render = True
+    if slug == 'Truck' and name == 'TeslaBlack' and len(obj.data.vertices)>10000:
+        obj.active_material = obj.active_material.copy()
+        obj.active_material.name = 'TruckWheel' + obj.name
+meshes = [obj for obj in scene.objects if obj.type == 'MESH' and not obj.hide_render]
+for obj in list(scene.objects):
+    if obj not in meshes:
+        continue
+    matrix = obj.matrix_world.copy()
+    obj.parent = None
+    obj.matrix_world = matrix
+    obj.select_set(True)
+for obj in list(scene.objects):
+    if obj not in meshes:
+        b.data.objects.remove(obj, do_unlink=True)
+b.context.view_layer.objects.active = meshes[0]
+b.ops.object.join()
+car = b.context.object
+b.ops.object.transform_apply(location=True, rotation=True, scale=True)
+coords = [v.co.copy() for v in car.data.vertices]
+lo = Vector([min(v[i] for v in coords) for i in range(3)])
+hi = Vector([max(v[i] for v in coords) for i in range(3)])
+origin = Vector(((lo.x + hi.x)/2, (lo.y + hi.y)/2, lo.z))
+scale = (4.75 if slug == 'Truck' else 4.4) / max(hi.y - lo.y, hi.x - lo.x)
+rotate = Matrix.Rotation(math.pi if slug in ('930', 'Trueno') else math.pi / 2 if slug == 'Truck' else 0, 4, 'Z')
+car.data.transform(rotate @ Matrix.Scale(scale, 4) @ Matrix.Translation(-origin))
+car.name = 'Body'
+car.data.update()
+# Keep paint separate so RealityKit can recolor only the exterior panels.
+b.ops.object.mode_set(mode='EDIT')
+b.ops.mesh.select_all(action='SELECT')
+b.ops.mesh.separate(type='MATERIAL')
+b.ops.object.mode_set(mode='OBJECT')
+for part in list(scene.objects):
+    mat = part.active_material
+    if not mat: continue
+    name = mat.name
+    if slug in ('Model3', 'Truck', 'Trueno'):
+        key = name.lower()
+        color, metal, rough = (0.017, 0.019, 0.024), 0.18, 0.43
+        if key.startswith(('wheels.6','wheels.2','rimmaterial','brake_disc','aluminium','mirror')):
+            color, metal, rough = (0.26,0.28,0.32), 0.8, 0.24
+        elif 'rear_light' in key or 'rearlight' in key or 'breaklight' in key or key in ('tembus_red.0','tailightframe','lampcovers'):
+            color, metal, rough = (0.58,0.004,0.008), 0.12, 0.18
+        elif 'frontlight' in key or 'headlight' in key:
+            color = (0.75,0.85,0.98)
+        elif 'truckwheel' in key or key in ('tirematerial','wheels.3'):
+            color, metal, rough = (0.009,0.009,0.012), 0.04, 0.67
+        elif name == vehicle.paint_material:
+            color = vehicle.paint_color[:3]
+        mat.use_nodes = True
+        mat.node_tree.nodes.clear()
+        bs = mat.node_tree.nodes.new('ShaderNodeBsdfPrincipled')
+        bs.inputs['Base Color'].default_value = (*color,1)
+        bs.inputs['Metallic'].default_value = metal
+        bs.inputs['Roughness'].default_value = rough
+        mat.node_tree.links.new(bs.outputs[0],mat.node_tree.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+    if (name.startswith(('930_rim','930_tire','wheels.', 'TruckWheel')) or name in ('RimMaterial','TireMaterial','Brake_Disc') or (slug == 'Countach' and name in ('Material.012','Material.013','Material.014','Material.016','Material.017'))):
+        b.ops.object.select_all(action='DESELECT')
+        part.select_set(True)
+        b.context.view_layer.objects.active = part
+        b.ops.object.mode_set(mode='EDIT')
+        b.ops.mesh.select_all(action='DESELECT')
+        b.ops.object.mode_set(mode='OBJECT')
+        for v in part.data.vertices:
+            v.select = v.co.y > 0
+        if any(v.select for v in part.data.vertices) and not all(v.select for v in part.data.vertices):
+            b.ops.object.mode_set(mode='EDIT')
+            b.ops.mesh.separate(type='SELECTED')
+            b.ops.object.mode_set(mode='OBJECT')
+        for p in b.context.selected_objects:
+            p.name = 'AxleFront' if sum(v.co.y for v in p.data.vertices)>0 else 'AxleRear'
+        if slug == 'Countach' and name == 'Material.012':
+            mat.name = 'Alloy'
+    elif slug == 'Countach' and name in ('Black','Material.001'):
+        part.name = 'Trim'
+    elif slug == 'Trueno' and name in ('Secondary','Trim1','Trim2'):
+        part.name = 'Trim'
+    elif slug == 'Truck' and name == 'Material.004':
+        part.name = 'Glazing'
+    elif slug == 'Model3' and name.startswith('primary'):
+        part.name = 'Enamel_' + name
+    elif mat and mat.name in {vehicle.paint_material, 'coat'}:
+        part.name = 'Enamel_' + mat.name
+    elif mat and mat.name.lower().startswith(('glass','windows')):
+        part.name = 'Glazing'
+b.ops.object.select_all(action='DESELECT')
+for prefix in ('AxleFront','AxleRear'):
+    wheels = [o for o in scene.objects if o.name.startswith(prefix)]
+    if not wheels: raise ValueError(prefix)
+    for o in wheels: o.select_set(True)
+    b.context.view_layer.objects.active = wheels[0]
+    if len(wheels)>1: b.ops.object.join()
+    axle = b.context.object
+    axle.name = prefix
+    b.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+    print(prefix, axle.location, axle.dimensions)
+    axle.select_set(False)
+
+# Details in normalized car coordinates (+Y forward, +Z up).
+def finish(name, rgb, metallic=0.25, roughness=0.3):
+    material = b.data.materials.new(name)
+    material.diffuse_color = (*rgb, 1)
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Base Color'].default_value = (*rgb, 1)
+    shader.inputs['Metallic'].default_value = metallic
+    shader.inputs['Roughness'].default_value = roughness
+    return material
 
 
-def aim(obj, target: Vector) -> None:
-    obj.rotation_euler = (target - obj.location).to_track_quat("-Z", "Y").to_euler()
+def box(name, pos, size, material, bevel=0.003):
+    b.ops.mesh.primitive_cube_add(size=1, location=pos)
+    obj = b.context.object
+    obj.name = name
+    obj.dimensions = size
+    b.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(material)
+    edge = obj.modifiers.new('Rolled edges', 'BEVEL')
+    edge.width = bevel
+    edge.segments = 3
+    b.ops.object.modifier_apply(modifier=edge.name)
+    return obj
 
 
-for position, power, width, height in [
-    ((4, -3, 6), 950, 6, 2),
-    ((-4, 1, 4), 680, 5, 2),
-    ((-2.2, 5, 3.1), 650, 5, 1.1),
-]:
-    b.ops.object.light_add(type="AREA")
-    light = b.context.object
-    light.location = center + Vector(position) * unit
-    aim(light, center + Vector((0, 0, 0.8 * unit)))
-    light.data.energy = power * unit**2
-    light.data.shape = "RECTANGLE"
-    light.data.size = width * unit
-    light.data.size_y = height * unit
+if slug == 'Model3':
+    ink = finish('Ink', (0.004, 0.008, 0.017))
+    porcelain = finish('Porcelain', (0.91, 0.93, 0.96), 0.06)
+    box('Plate frame', (0,-2.151,0.704), (0.522,0.023,0.156), ink, 0.01)
+    box('Plate', (0,-2.164,0.704), (0.49,0.007,0.13), porcelain)
 
-b.ops.object.camera_add()
-camera = b.context.object
-scene.camera = camera
-camera.data.lens = 60
-camera.data.clip_start = 0.01 * unit
-camera.data.clip_end = 200 * unit
+if slug == 'Truck':
+    alloy = finish('Machined alloy', (0.32,0.35,0.39), 0.82, 0.24)
+    charcoal = finish('Graphite', (0.035,0.043,0.055), 0.62, 0.32)
+    rubber = finish('Bed liner', (0.012,0.014,0.019), 0.08, 0.54)
+    ruby = finish('Rear blade', (0.9,0.006,0.002), 0.08, 0.16)
+    box('Tail strip', (0,-2.376,1.102), (1.515,0.014,0.028), ruby)
+    box('Tail cap', (0,-2.376,1.134), (1.545,0.012,0.026), rubber)
+    for prefix in ('AxleFront','AxleRear'):
+        axle = scene.objects[prefix]
+        for sign in (-1,1):
+            for x, radius, width, mat in [(0.882,0.238,0.014,charcoal),(0.898,0.062,0.012,alloy)]:
+                b.ops.mesh.primitive_cylinder_add(vertices=48, radius=radius, depth=width, rotation=(0,math.pi/2,0))
+                disc = b.context.object
+                disc.parent = axle
+                disc.location = (sign*x,0,0)
+                disc.data.materials.append(mat)
+            for i in range(7):
+                a = i * math.tau / 7
+                blade = box('Facet', (0,0,0), (0.009,0.156,0.048), alloy, 0.004)
+                blade.parent = axle
+                blade.location = (sign*0.894,0.143*math.cos(a),0.143*math.sin(a))
+                blade.rotation_euler.x = a+0.16
 
-scene.render.engine = "CYCLES"
-scene.cycles.samples = 12
-scene.cycles.use_denoising = True
-scene.render.resolution_x = WIDTH * PIXEL_SCALE
-scene.render.resolution_y = HEIGHT * PIXEL_SCALE
-scene.render.resolution_percentage = 100
-scene.render.image_settings.file_format = "PNG"
-scene.render.image_settings.color_mode = "RGBA"
-scene.render.film_transparent = True
+if slug == 'Trueno':
+    for part in scene.objects:
+        part.data.name = part.name + '_Geometry'
+        for layer in list(part.data.color_attributes):
+            part.data.color_attributes.remove(layer)
+        if part.name.startswith('Enamel'):
+            part.active_material = finish('Ivory', (0.9,0.91,0.87), 0.15, 0.23)
+    lamp = finish('Ruby', (0.63,0.004,0.003), 0.08, 0.18)
+    for sign in (-1,1):
+        box('Rear lamp', (sign*0.525,-2.133,0.71), (0.42,0.012,0.078), lamp)
 
-def footprint(path):
-    alpha = subprocess.check_output(['magick', str(path), '-alpha', 'extract', '-depth', '8', 'gray:-'])
-    width = WIDTH * PIXEL_SCALE
-    bottom = [max((y for y, a in enumerate(alpha[x::width]) if a > 127), default=0) for x in range(width)]
-    if bottom[0] or bottom[-1] or max(bottom) >= HEIGHT * PIXEL_SCALE - 1:
-        raise ValueError(f'Clipped car in {path}')
-    left = next(x for x, y in enumerate(bottom) if y)
-    right = max(x for x, y in enumerate(bottom) if y)
-    edge = [max(bottom[x:x+12]) for x in range(left, right+1, 12)]
-    return dict(left=left, right=right, edge=edge)
-
-
-frames = []
-with subprocess.Popen(["magick", "-version"], stdout=subprocess.DEVNULL) as probe:
-    if probe.wait() != 0:
-        raise SystemExit("ImageMagick (magick) is required")
-
-for index in range(FRAME_COUNT):
-    angle = math.tau * index / FRAME_COUNT
-    camera.location = center + Vector(
-        (
-            vehicle.camera_distance * math.sin(angle),
-            vehicle.camera_side * vehicle.camera_distance * math.cos(angle),
-            vehicle.camera_height,
-        )
-    ) * unit
-    aim(camera, center + Vector((0, 0, vehicle.target_height)) * unit)
-    b.context.view_layer.update()
-    scene.render.filepath = f"/tmp/apex-slipstream-{vehicle.slug}-orbit.png"
-    b.ops.render.render(write_still=True)
-
-    frame_name = f"Slipstream{vehicle.slug}-{index:02d}"
-    folder = ASSET_ROOT / f"{frame_name}.imageset"
-    folder.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
-            "magick",
-            scene.render.filepath,
-            "-strip",
-            str(folder / f"{frame_name}.png"),
-        ],
-        check=True,
-    )
-    (folder / "Contents.json").write_text(
-        json.dumps(
-            {
-                "images": [{"filename": f"{frame_name}.png", "idiom": "universal", "scale": "2x"}],
-                "info": {"author": "xcode", "version": 1},
-            },
-            indent=2,
-        )
-        + "\n"
-    )
-
-    frames.append(footprint(folder / f"{frame_name}.png"))
-
-manifest = Path(f"Apex/SlipstreamOrbit{vehicle.slug}.json")
-manifest.write_text(
-    json.dumps({"defaultIndex": vehicle.default_index, "frames": frames}, indent=2) + "\n"
-)
-print(f"Rendered {FRAME_COUNT} frames to {ASSET_ROOT}; contact data: {manifest}")
+b.ops.object.select_all(action='SELECT')
+b.ops.wm.usd_export(filepath=str(Path('Apex/Road' + vehicle.slug + '.usdz').resolve()),
+    selected_objects_only=True, export_animation=False, export_materials=True,
+    convert_orientation=True, export_global_forward_selection='NEGATIVE_Z', export_global_up_selection='Y')

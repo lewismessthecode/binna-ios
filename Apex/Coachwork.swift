@@ -130,7 +130,7 @@ enum GarageCar: String, CaseIterable {
   case sedan = "Model3", yellow911 = "Yellow911", crossover = "ModelY", pickup = "CyberTruck"
   case bike = "Moto", classic = "Speedster"
   case grandPrix = "GrandPrix", turbo = "Classic930"
-  case countach = "Countach", stratos = "Stratos"
+  case countach = "Countach", trueno = "Trueno", stratos = "Stratos"
 
   var name: String {
     switch self {
@@ -141,9 +141,21 @@ enum GarageCar: String, CaseIterable {
     case .classic: "Speedster"
     case .grandPrix: "Grand Prix F1"
     case .turbo: "911 Turbo (930)"
+    case .trueno: "Toyota AE86 Trueno"
     case .countach: "Countach LP500S"
     case .stratos: "Stratos HF"
     case .yellow911: "911 GT3 RS (992)"
+    }
+  }
+
+  var sceneName: String? {
+    switch self {
+    case .sedan: "RoadModel3"
+    case .pickup: "RoadTruck"
+    case .trueno: "RoadTrueno"
+    case .countach: "RoadCountach"
+    case .turbo: "Road930"
+    default: nil
     }
   }
 
@@ -165,7 +177,7 @@ struct Lane: View {
   let p: Panel
   var body: some View {
     ZStack {
-      if model == .turbo || model == .countach {
+      if model.sceneName != nil {
         SlipstreamOrbit(panel: p, car: model).position(x: 623, y: 200)
       } else {
         FlowLane(speed: !reduced && p.distance < 0 ? (p.sample.mph ?? 0) : 0)

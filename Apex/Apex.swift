@@ -90,11 +90,12 @@ struct Dashboard: View {
   @State private var controls = false
   @AppStorage("garageCar") private var model = GarageCar.sedan
   private enum DragRoute {
-    case dashboard, vertical, orbit(start: Double), cancelled
+    case dashboard, vertical, orbit(start: Double, elevation: Double), cancelled
   }
   @State private var dragRoute: DragRoute?
   @GestureState private var dragging = false
   @State private var angle = 0.0
+  @State private var elevation = 0.0
   @State private var returnTask: Task<Void, Never>?
   @State private var haptics = DashboardHaptics()
   private var canEdit: Bool { phase == .active && !car.session.motionLocked }
@@ -243,6 +244,9 @@ struct Dashboard: View {
                 })) {
                   ForEach(GarageCar.allCases, id: \.self) { Text($0.name).tag($0) }
                 }.pickerStyle(.menu).disabled(!canEdit)
+                if model.sceneName != nil {
+                  PaintPicker(car: model).id(model).disabled(!canEdit)
+                }
               }
               Picker("Speed", selection: $metric) {
                 Text("km/h").tag(true)
@@ -299,6 +303,9 @@ struct Dashboard: View {
               Link("1975 911 Turbo · Karol Miklas", destination: URL(string: "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e")!)
               Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
               Link("Countach LP500S · SDC Performance, wheels by Lexyc16", destination: URL(string: "https://sketchfab.com/3d-models/lamborghini-countach-lp500s-special-500k-views-32e9ee8d129e4c2992e1753b4fc3094c")!)
+              Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
+              Link("AE86 Trueno · Martin Trafas", destination: URL(string: "https://sketchfab.com/3d-models/a5737bf3cc9b4179a6e5ebe173ff70d9")!)
+              Link("Cybertruck · A Certain Duck", destination: URL(string: "https://sketchfab.com/3d-models/1ab0c3f248fa47019c4311abce9731a0")!)
               Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
               Link("Stratos HF · James Slater", destination: URL(string: "https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547")!)
               Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
@@ -369,7 +376,7 @@ struct Dashboard: View {
   }
 
   private var orbitCar: GarageCar? {
-    guard canEdit, face.rawValue == "Slipstream", model == .turbo || model == .countach else { return nil }
+    guard canEdit, face.rawValue == "Slipstream", model.sceneName != nil else { return nil }
     let now = ProcessInfo.processInfo.systemUptime
     return car.session.screen(at: now) == .demo || car.session.reading(at: now).mph == 0 ? model : nil
   }
@@ -378,10 +385,12 @@ struct Dashboard: View {
     returnTask?.cancel()
     returnTask = nil
     angle = 0
+    elevation = 0
     if case .orbit = dragRoute { dragRoute = .cancelled }
   }
 
   private func returnToRear() {
+    let height = elevation
     let start = angle.remainder(dividingBy: 360)
     returnTask = Task { @MainActor in
       do {
@@ -391,11 +400,14 @@ struct Dashboard: View {
             try await Task.sleep(for: .milliseconds(16))
             try Task.checkCancellation()
             let t = Double(frame) / 40
-            angle = start * (1 - t * t * (3 - 2 * t))
+            let remaining = 1 - t * t * (3 - 2 * t)
+            angle = start * remaining
+            elevation = height * remaining
           }
         }
         try Task.checkCancellation()
         angle = 0
+        elevation = 0
         returnTask = nil
       } catch { return }
     }
@@ -410,6 +422,7 @@ struct Dashboard: View {
     return ZStack {
       Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo)
         .environment(\.slipstreamAngle, angle)
+        .environment(\.roadElevation, elevation)
         .scaleEffect(panelScale).offset(y: lift)
         .id(face).transition(.opacity)
       if indicator && dotCount > 0 && canEdit && !settings && !gallery {
@@ -483,15 +496,16 @@ struct Dashboard: View {
               if carRegion.contains(value.startLocation), orbitCar != nil {
                 returnTask?.cancel()
                 returnTask = nil
-                dragRoute = .orbit(start: angle)
+                dragRoute = .orbit(start: angle, elevation: elevation)
               } else {
                 dragRoute = .dashboard
               }
             }
           }
-          if case let .orbit(start) = dragRoute {
+          if case let .orbit(start, height) = dragRoute {
             guard orbitCar != nil else { resetOrbit(); return }
             angle = start - Double(dx) / panelScale
+            elevation = min(75, max(-6, height - Double(dy) * 0.62 / panelScale))
           }
         }
         .onEnded { value in

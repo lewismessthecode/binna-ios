@@ -247,13 +247,13 @@ Apex adapted paint, glass and lighting materials and rendered the model for Slip
 Source: https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e
 GLB: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-042/8568d9d14a994b9cae59499f0dbed21e.glb
 License: https://creativecommons.org/licenses/by/4.0/
-Apex removed the source sticker/decal surfaces (including model logos), repainted the body, and rendered the rear-view illustration plus a 72-angle Slipstream orbit with matching live-road projection data. Only raster sprites and projection coordinates ship. The model author notes Porsche AG holds rights in the vehicle design; this attribution covers the uploaded model under CC BY 4.0 and does not claim manufacturer endorsement or clear separate vehicle-design rights.
+Apex removed the source sticker/decal surfaces (including model logos), repainted the body, and created a rear-view illustration and a modified USDZ with separate paint and glazing for RealityKit. The model author notes Porsche AG holds rights in the vehicle design; this attribution covers the uploaded model under CC BY 4.0 and does not claim manufacturer endorsement or clear separate vehicle-design rights.
 
 Lamborghini Countach LP500S, by SDC Performance; rims by Lexyc16, CC BY 4.0.
 Source: https://sketchfab.com/3d-models/lamborghini-countach-lp500s-special-500k-views-32e9ee8d129e4c2992e1753b4fc3094c
 GLB: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-055/32e9ee8d129e4c2992e1753b4fc3094c.glb
 License: https://creativecommons.org/licenses/by/4.0/
-Apex repainted the Countach body, normalized the scale, and rendered the rear illustration plus a 72-angle orbit with matching road projection. Only raster sprites and projection coordinates ship. This is an independent illustration, not a factory asset or manufacturer-endorsed model.
+Apex repainted the Countach body, normalized the scale, and created a rear illustration and a modified USDZ with separate paint and glazing for RealityKit. This is an independent illustration, not a factory asset or manufacturer-endorsed model.
 
 Lancia Stratos HF rally model, by James Slater, CC BY 4.0.
 Source: https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547
@@ -276,3 +276,10 @@ Source: https://willitblender.dev/assets/631920c3-eed7-415e-a7b6-c936a14dd682
 GLB: https://willitblender.dev/api/public/download/631920c3-eed7-415e-a7b6-c936a14dd682
 License: https://creativecommons.org/publicdomain/zero/1.0/
 Apex adjusted paint and glass, omitted branding meshes, and rendered the rear view. Only the renders ship. Not an official Porsche model or an asset from the reference app.
+
+Toyota AE86 Sprinter Trueno Zenki by Martin Trafas (Bexxie), CC BY 4.0.
+https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
+Tesla Cybertruck by A Certain Duck (PolyDucky), CC BY 4.0.
+https://sketchfab.com/3d-models/tesla-cybertruck-1ab0c3f248fa47019c4311abce9731a0
+License: https://creativecommons.org/licenses/by/4.0/
+These and the credited Ameer Studio Model 3 are adapted USDZ models with revised materials, scale and rolling axles. The AE86 omits cockpit parts. Independent illustrations, not manufacturer assets.
