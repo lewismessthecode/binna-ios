@@ -5,6 +5,8 @@ import RealityKit
 extension EnvironmentValues {
   @Entry var slipstreamAngle = 0.0
   @Entry var roadElevation = 0.0
+  @Entry var preloadGarage = false
+  @Entry var dashboardRoad = false
 }
 
 enum CoachPaint: String, CaseIterable {
@@ -31,8 +33,7 @@ private extension GarageCar {
     let color: CoachPaint = switch self {
     case .turbo: .graphite
     case .pickup: .silver
-    case .sedan: .pearl
-    default: .pearl
+    case .sedan, .countach, .trueno: .pearl
     }
     return AppStorage(wrappedValue: color, "paint" + key)
   }
@@ -51,29 +52,41 @@ struct PaintPicker: View {
 }
 
 struct SlipstreamOrbit: View {
-  @AppStorage("paint930") private var turbo = CoachPaint.graphite
-  @AppStorage("paintCountach") private var countach = CoachPaint.pearl
-  @AppStorage("paintModel3") private var sedan = CoachPaint.pearl
-  @AppStorage("paintCyberTruck") private var truck = CoachPaint.silver
-  @AppStorage("paintTrueno") private var trueno = CoachPaint.pearl
+  @AppStorage private var turbo: CoachPaint
+  @AppStorage private var countach: CoachPaint
+  @AppStorage private var sedan: CoachPaint
+  @AppStorage private var truck: CoachPaint
+  @AppStorage private var trueno: CoachPaint
   private var paint: CoachPaint {
     switch car {
     case .turbo: turbo
     case .countach: countach
     case .sedan: sedan
     case .pickup: truck
-    default: trueno
+    case .trueno: trueno
     }
   }
   let panel: Panel
   let car: GarageCar
   @Environment(\.slipstreamAngle) private var angle
   @Environment(\.roadElevation) private var elevation
+  @Environment(\.preloadGarage) private var preload
+  @Environment(\.dashboardRoad) private var dashboard
+
+  init(panel: Panel, car: GarageCar) {
+    self.panel = panel
+    self.car = car
+    _turbo = GarageCar.turbo.paintPreference
+    _countach = GarageCar.countach.paintPreference
+    _sedan = GarageCar.sedan.paintPreference
+    _truck = GarageCar.pickup.paintPreference
+    _trueno = GarageCar.trueno.paintPreference
+  }
 
   var body: some View {
     RoadScene(car: car, paint: paint, yaw: angle, elevation: elevation,
               speed: panel.distance < 0 ? panel.sample.mph ?? 0 : 0,
-              idle: panel.sample.mph == nil)
+              idle: panel.sample.mph == nil, preload: preload, dashboard: dashboard)
       .frame(width: 400, height: 400)
       .mask(LinearGradient(colors: [.clear, .black, .black, .black, .black, .black, .clear], startPoint: .leading, endPoint: .trailing))
       .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
@@ -85,128 +98,278 @@ private struct RoadScene: UIViewRepresentable {
   let car: GarageCar
   let paint: CoachPaint
   let yaw, elevation, speed: Double
-  let idle: Bool
+  let idle, preload, dashboard: Bool
 
-  func makeUIView(context: Context) -> ARView {
-    let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
-    view.environment.background = .color(.black)
-    view.renderOptions.insert(.disableMotionBlur)
-    context.coordinator.install(in: view)
-    return view
+  // Only the full-size scene gets a grace period. Gallery cells own separate views.
+  @MainActor private static var parked: Stage?
+  @MainActor private static var expiry: Task<Void, Never>?
+
+  func makeCoordinator() -> Stage {
+    if dashboard, let stage = Self.parked {
+      Self.expiry?.cancel()
+      Self.parked = nil
+      return stage
+    }
+    return Stage(dashboard: dashboard)
   }
 
-  func makeCoordinator() -> Stage { Stage() }
+  func makeUIView(context: Context) -> ARView { context.coordinator.view }
 
   func updateUIView(_ view: ARView, context: Context) {
     let stage = context.coordinator
-    stage.select(car, paint: paint)
-    stage.speed = Float(speed)
-    stage.road.isEnabled = !idle
-    stage.gray.isEnabled = idle
-    for rail in stage.rails { rail.isEnabled = !idle }
-    let pitch = Float(min(90, (car == .turbo ? 23 : 18) + elevation)) * .pi / 180
-    let spin = simd_quatf(angle: Float(yaw) * .pi / 180, axis: [0,1,0])
-    let tilt = simd_quatf(angle: -pitch, axis: [1,0,0])
-    let rotation = spin * tilt
-    stage.camera.orientation = rotation
-    stage.camera.position = SIMD3<Float>(0, 0.94, 0) + rotation.act([0, 0, 9.1])
+    stage.select(car, paint: paint, preload: preload)
+    stage.updateMotion(speed: Float(speed), idle: idle, in: view)
+    stage.aim(at: car, yaw: yaw, elevation: elevation)
+  }
+
+  static func dismantleUIView(_ view: ARView, coordinator: Stage) {
+    coordinator.stop()
+    guard coordinator.dashboard, UIApplication.shared.applicationState == .active,
+          !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+    expiry?.cancel()
+    parked = coordinator
+    expiry = Task { @MainActor in
+      do { try await Task.sleep(for: .seconds(6)) } catch { return }
+      parked = nil
+    }
   }
 
   @MainActor final class Stage {
-    let root = AnchorEntity(world: .zero)
-    let camera = PerspectiveCamera()
-    let road = Entity()
-    let gray = Entity()
-    var rails: [Entity] = []
-    var speed: Float = 0
-    var selected: GarageCar?
-    var body: Entity?
-    var loads: [GarageCar: AnyCancellable] = [:]
-    var contact: ModelEntity?
-    var subscription: (any Combine.Cancellable)?
+    let dashboard: Bool
+    let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
 
-    var wheels: [(Entity, simd_quatf, Float)] = []
-    var finish: CoachPaint?
-    var cached: [GarageCar: Entity] = [:]
+    init(dashboard: Bool) {
+      self.dashboard = dashboard
+      view.environment.background = .color(.black)
+      view.renderOptions.insert(.disableMotionBlur)
+      install(in: view)
+      NotificationCenter.default.addObserver(self, selector: #selector(releaseParkedScene),
+                                             name: UIApplication.didEnterBackgroundNotification, object: nil)
+      NotificationCenter.default.addObserver(self, selector: #selector(releaseParkedScene),
+                                             name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+    }
 
-    func apply(_ paint: CoachPaint, to part: Entity, group: String = "") {
-      let name = group + part.name
-      if var mesh = part.components[ModelComponent.self], name.contains("Enamel") || name.contains("Glazing") || name.contains("Trim") {
-        let glass = name.contains("Glazing")
-        var mat = PhysicallyBasedMaterial()
-        mat.baseColor = .init(tint: glass ? UIColor(red: 0.09, green: 0.14, blue: 0.19, alpha: 1) : paint.color)
-        mat.roughness = glass ? 0.09 : 0.25
-        mat.metallic = glass ? 0.52 : 0.27
-        mat.clearcoat = 0.78
-        mat.clearcoatRoughness = 0.15
-        if name.contains("Trim") && !name.contains("Enamel") && !glass {
-          mat.baseColor = .init(tint: UIColor(white: 0.095, alpha: 1))
-          mat.roughness = 0.54
-          mat.clearcoat = 0.08
-        } else if !glass && selected != .turbo {
-          mat.metallic = selected == .pickup ? 0.82 : 0.4
-          mat.roughness = selected == .pickup ? 0.27 : 0.21
-          mat.clearcoat = selected == .pickup ? 0.24 : 0.92
+    @objc private func releaseParkedScene() {
+      RoadScene.parked = nil
+      Self.recent.removeAllObjects()
+    }
+
+    private let root = AnchorEntity(world: .zero)
+    private let camera = PerspectiveCamera()
+    private let road = Entity()
+    private let gray = Entity()
+    private var rails: [Entity] = []
+    private var contact: ModelEntity?
+    private var subscription: (any Combine.Cancellable)?
+    private var speed: Float = 0
+    private var idle: Bool?
+    private var cameraPose: (GarageCar, Double, Double)?
+
+    private var selection: (car: GarageCar, paint: CoachPaint)?
+    private var visible: Vehicle?
+    private var garage: [GarageCar: Vehicle] = [:]
+    private var failed: Set<GarageCar> = []
+    private var loader: Task<Void, Never>?
+    // Share mesh resources, never an attached scene graph, between previews and the dashboard.
+    private static let recent: NSCache<NSString, Entity> = {
+      let cache = NSCache<NSString, Entity>()
+      cache.countLimit = 1
+      return cache
+    }()
+    private var loading: GarageCar?
+    private var preload = false
+
+    // Prepare the model before it can be selected: a warm switch never needs
+    // to walk the mesh hierarchy, measure bounds, or rebuild wheel metadata.
+    @MainActor private final class Vehicle {
+      let entity: Entity
+      let wheels: [(axle: Entity, radius: Float)]
+      private var enamel: [Entity] = []
+      private var paint: CoachPaint?
+
+      init(_ entity: Entity, car: GarageCar, paint: CoachPaint) {
+        self.entity = entity
+        let bounds = entity.visualBounds(relativeTo: nil)
+        entity.position = [-bounds.center.x, -bounds.min.y, -bounds.center.z]
+        wheels = ["AxleFront", "AxleRear"].compactMap { name in
+          guard let axle = entity.findEntity(named: name) else { return nil }
+          return (axle, max(0.2, axle.visualBounds(relativeTo: entity).extents.y / 2))
         }
-        mesh.materials = mesh.materials.map { _ in mat }
-        part.components.set(mesh)
+        prepareMaterials(entity)
+        repaint(paint, on: car)
+        entity.isEnabled = false
       }
-      for child in part.children { apply(paint, to: child, group: name) }
-    }
 
-    func show(_ model: Entity) {
-      if let finish { apply(finish, to: model) }
-      wheels = ["AxleFront", "AxleRear"].compactMap { name in
-        guard let axle = model.findEntity(named: name) else { return nil }
-        let radius = axle.visualBounds(relativeTo: model).extents.y / 2
-        return (axle, axle.orientation, max(0.2, radius))
-      }
-      root.addChild(model)
-      contact?.isEnabled = true
-      body?.removeFromParent()
-      body = model
-    }
-
-    func select(_ car: GarageCar, paint: CoachPaint) {
-      let changed = finish != paint
-      finish = paint
-      if selected == car {
-        if changed, let model = cached[car] { apply(paint, to: model) }
-        return
-      }
-      selected = car
-
-      if let model = cached[car] {
-        if model !== body { show(model) }
-        warmNeighbors(of: car)
-      } else { load(car) }
-    }
-
-    func warmNeighbors(of car: GarageCar) {
-      let cars = GarageCar.allCases
-      guard let i = cars.firstIndex(of: car) else { return }
-      for offset in [1, cars.count - 1] { load(cars[(i + offset) % cars.count]) }
-    }
-
-    func load(_ car: GarageCar) {
-      guard cached[car] == nil, loads[car] == nil else { return }
-      loads[car] = Entity.loadAsync(named: car.sceneName)
-        .sink { [weak self] completion in
-          self?.loads[car] = nil
-          if case .failure(let error) = completion { print("Slipstream: \(error)") }
-        } receiveValue: { [weak self] model in
-          guard let self else { return }
-          let bounds = model.visualBounds(relativeTo: nil)
-          model.position = [-bounds.center.x, -bounds.min.y, -bounds.center.z]
-          cached[car] = model
-          if selected == car {
-            show(model)
-            warmNeighbors(of: car)
+      private func prepareMaterials(_ part: Entity, parentName: String = "") {
+        let name = parentName + part.name
+        if part.components[ModelComponent.self] != nil {
+          if name.contains("Glazing") {
+            var glass = PhysicallyBasedMaterial()
+            glass.baseColor = .init(tint: UIColor(red: 0.09, green: 0.14, blue: 0.19, alpha: 1))
+            glass.roughness = 0.09
+            glass.metallic = 0.52
+            glass.clearcoat = 0.78
+            glass.clearcoatRoughness = 0.15
+            replaceMaterials(on: part, with: glass)
+          } else if name.contains("Enamel") {
+            enamel.append(part)
+          } else if name.contains("Trim") {
+            var trim = PhysicallyBasedMaterial()
+            trim.baseColor = .init(tint: UIColor(white: 0.095, alpha: 1))
+            trim.roughness = 0.54
+            trim.metallic = 0.27
+            trim.clearcoat = 0.08
+            trim.clearcoatRoughness = 0.15
+            replaceMaterials(on: part, with: trim)
           }
         }
+        for child in part.children { prepareMaterials(child, parentName: name) }
+      }
+
+      func repaint(_ paint: CoachPaint, on car: GarageCar) {
+        guard self.paint != paint else { return }
+        self.paint = paint
+        var material = PhysicallyBasedMaterial()
+        material.baseColor = .init(tint: paint.color)
+        material.roughness = car == .turbo ? 0.25 : car == .pickup ? 0.27 : 0.21
+        material.metallic = car == .turbo ? 0.27 : car == .pickup ? 0.82 : 0.4
+        material.clearcoat = car == .turbo ? 0.78 : car == .pickup ? 0.24 : 0.92
+        material.clearcoatRoughness = 0.15
+        for part in enamel { replaceMaterials(on: part, with: material) }
+      }
+
+      private func replaceMaterials(on part: Entity, with material: PhysicallyBasedMaterial) {
+        guard var mesh = part.components[ModelComponent.self] else { return }
+        mesh.materials = mesh.materials.map { _ in material }
+        part.components.set(mesh)
+      }
     }
 
-    func install(in view: ARView) {
+    func select(_ car: GarageCar, paint: CoachPaint, preload: Bool) {
+      let changedCar = selection?.car != car
+      let changed = changedCar || selection?.paint != paint || self.preload != preload
+      guard changed else { return }
+      if changedCar { failed.remove(car) }
+      selection = (car, paint)
+      self.preload = preload
+      showSelection()
+      // An explicit selection takes priority over speculative work.
+      if loading != car && (garage[car] == nil || !preload) {
+        loading = nil
+        loader?.cancel()
+        loader = nil
+      }
+      loadNext()
+    }
+
+    private func showSelection() {
+      guard let (car, paint) = selection, let vehicle = garage[car] else { return }
+      vehicle.repaint(paint, on: car)
+      guard visible !== vehicle else { return }
+      visible?.entity.isEnabled = false
+      vehicle.entity.isEnabled = true
+      visible = vehicle
+      Self.recent.setObject(vehicle.entity, forKey: car.rawValue as NSString)
+      contact?.isEnabled = true
+    }
+
+    private func loadNext() {
+      guard loader == nil, let selected = selection?.car else { return }
+      let candidates = preload ? [selected] + [1, -1, 2, -2].map { selected.advanced(by: $0) } : [selected]
+      guard let car = candidates.first(where: { garage[$0] == nil && !failed.contains($0) }) else { return }
+      let warming = car != selected
+      loader = Task { [weak self] in
+        if warming {
+          // Give the active car its first frame before starting background work.
+          try? await Task.sleep(for: .milliseconds(120))
+        }
+        guard !Task.isCancelled else { return }
+        guard self?.preload == true || self?.selection?.car == car else {
+          self?.loader = nil
+          self?.loadNext()
+          return
+        }
+        self?.loading = car
+        do {
+          let entity = try await Self.loadModel(car)
+          guard !Task.isCancelled, let self else { return }
+
+          let finish = selection?.car == car ? selection?.paint : nil
+          let vehicle = Vehicle(entity, car: car, paint: finish ?? car.paintPreference.wrappedValue)
+          garage[car] = vehicle
+          root.addChild(entity)
+          showSelection()
+        } catch {
+          guard !Task.isCancelled else { return }
+          self?.failed.insert(car)
+          print("Slipstream: \(car.sceneName): \(error)")
+        }
+        self?.loading = nil
+        self?.loader = nil
+        self?.loadNext()
+      }
+    }
+
+    private static func loadModel(_ car: GarageCar) async throws -> Entity {
+      if let model = recent.object(forKey: car.rawValue as NSString) {
+        let copy = model.clone(recursive: true)
+        copy.position = .zero
+        return copy
+      }
+      let name = car.sceneName
+      if #available(iOS 18, *) { return try await Entity(named: name) }
+      for try await model in Entity.loadAsync(named: name).values { return model }
+      throw CocoaError(.fileReadUnknown)
+    }
+
+    func stop() {
+      selection = nil
+      loader?.cancel()
+      loader = nil
+      loading = nil
+      subscription?.cancel()
+      subscription = nil
+    }
+
+    func aim(at car: GarageCar, yaw: Double, elevation: Double) {
+      if let (lastCar, lastYaw, lastElevation) = cameraPose,
+         lastCar == car, lastYaw == yaw, lastElevation == elevation { return }
+      cameraPose = (car, yaw, elevation)
+      let pitch = Float(min(90, (car == .turbo ? 23 : 18) + elevation)) * .pi / 180
+      let spin = simd_quatf(angle: Float(yaw) * .pi / 180, axis: [0, 1, 0])
+      let rotation = spin * simd_quatf(angle: -pitch, axis: [1, 0, 0])
+      camera.orientation = rotation
+      camera.position = SIMD3<Float>(0, 0.94, 0) + rotation.act([0, 0, 9.1])
+    }
+
+    func updateMotion(speed: Float, idle: Bool, in view: ARView) {
+      if self.idle != idle {
+        self.idle = idle
+        road.isEnabled = !idle
+        gray.isEnabled = idle
+        for rail in rails { rail.isEnabled = !idle }
+      }
+      self.speed = speed
+      if speed <= 0 {
+        subscription?.cancel()
+        subscription = nil
+      } else if subscription == nil {
+        subscription = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
+          self?.advance(by: Float(event.deltaTime))
+        }
+      }
+    }
+
+    private func advance(by time: Float) {
+      let distance = min(0.05, time) * min(11, speed * 0.16)
+      for (axle, radius) in visible?.wheels ?? [] {
+        axle.orientation = simd_quatf(angle: -distance / radius, axis: [1, 0, 0]) * axle.orientation
+      }
+      road.position.z += distance
+      if road.position.z >= 24 { road.position.z -= 48 }
+    }
+
+    private func install(in view: ARView) {
       view.scene.addAnchor(root)
       camera.camera.fieldOfViewInDegrees = 43
       root.addChild(camera)
@@ -270,18 +433,9 @@ private struct RoadScene: UIViewRepresentable {
         contact.isEnabled = false
         root.addChild(contact)
       }
-      subscription = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
-        guard let self, speed > 0 else { return }
-        let distance = min(0.05, Float(event.deltaTime)) * min(11, speed * 0.16)
-        for (axle, _, radius) in wheels {
-          axle.orientation = simd_quatf(angle: -distance / radius, axis: [1,0,0]) * axle.orientation
-        }
-        road.position.z += distance
-        if road.position.z >= 24 { road.position.z -= 48 }
-      }
     }
 
-    var format: UIGraphicsImageRendererFormat {
+    private var format: UIGraphicsImageRendererFormat {
       let format = UIGraphicsImageRendererFormat()
       format.scale = 1
       return format

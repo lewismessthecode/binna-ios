@@ -15,29 +15,51 @@ struct Face: RawRepresentable, Hashable, CaseIterable {
     guard let item = Self.allCases.first(where: { $0.rawValue == rawValue }) else { return nil }
     self = item
   }
+  static func migrateSelection(in defaults: UserDefaults) {
+    guard let old = defaults.string(forKey: "face") else { return }
+    let replacement: String
+    switch old {
+    case "Aurelia": replacement = "Catenary"
+    case "Orbit": replacement = "Eclipse"
+    case "Sprint": replacement = "Redline"
+    case "Autobahn": replacement = "Rosso"
+    case "Lightwell": replacement = "Warp"
+    case "Tempo", "Dusk":
+      defaults.set(old == "Tempo" ? 1 : 2, forKey: "stackPage")
+      replacement = bento.rawValue
+    default: return
+    }
+    defaults.set(replacement, forKey: "face")
+  }
+
   var name: String { String(localized: String.LocalizationValue(rawValue)) }
-  static let orbit = Face("Orbit", .cyan) { Orbit(panel: $0) }
+  static let slipstream = Face("Slipstream", ice, moving: true) { Lane(p: $0) }
+  static let bento = Face("Bento", standbyBlue) { Bento(p: $0) }
+
+  // One order for dashboard swipes, the gallery, and Settings.
   static let allCases: [Face] = [
-    Face("Bento", standbyBlue) { Bento(p: $0) },
-    orbit,
-    Face("Corsa", .yellow) { Rally(p:$0,style:.sun) },
-    Face("Rosso", .red) { Rally(p:$0,style:.twin) },
-    Face("Sprint", .orange) { Rally(p:$0,style:.race) },
-    Face("Maranello", Color(red: 1, green: 0.45, blue: 0.51)) { Trio(p: $0) },
-    Face("Autobahn", Color(red: 0.65, green: 0.70, blue: 1)) { Twins(p: $0) },
-    Face("Slipstream", ice, moving: true) { Lane(p: $0) },
-    Face("Aurelia", pearl) { Ribbon(p: $0) },
-    Face("Cyber", Color(white: 0.74)) { Foundry(panel: $0) },
-    Face("Horizon", .orange) { Panorama(panel: $0) },
-    Face("Heritage", pearl) { Chronometer(panel: $0) },
-    Face("Pure", standbyBlue) { Meridian(panel: $0) },
-    Face("Redline", .orange) { RedlineFace(panel: $0) },
+    slipstream,
+
+    // Signature
+    Face("Windtunnel", Color(white: 0.74), moving: true) { MotionStudioFace(panel: $0, style: .windtunnel) },
+    Face("Warp", .red, moving: true) { MotionStudioFace(panel: $0, style: .warp) },
+    Face("Ticker", pearl, moving: true) { TickerFace(panel: $0) },
+    Face("Catenary", .white, moving: true) { CatenaryFace(panel: $0) },
+    Face("Eclipse", pearl, moving: true) { EclipseFace(panel: $0) },
     Face("Phosphor", .green, moving: true) { PhosphorFace(panel: $0) },
     Face("Halation", .orange) { HalationFace(panel: $0) },
-    Face("Warp", .red, moving: true) { MotionStudioFace(panel: $0, style: .warp) },
-    Face("Windtunnel", Color(white: 0.74), moving: true) { MotionStudioFace(panel: $0, style: .windtunnel) },
-    Face("Catenary", .white, moving: true) { CatenaryFace(panel: $0) },
-    Face("Ticker", pearl, moving: true) { TickerFace(panel: $0) },
-    Face("Eclipse", pearl, moving: true) { EclipseFace(panel: $0) },
+    Face("Redline", .orange) { RedlineFace(panel: $0) },
+    Face("Cyber", Color(white: 0.74)) { Foundry(panel: $0) },
+    Face("Horizon", .orange) { Panorama(panel: $0) },
+
+    // StandBy
+    bento,
+    Face("Pure", standbyBlue) { Meridian(panel: $0) },
+
+    // Mechanical
+    Face("Corsa", .yellow) { Rally(p: $0, style: .sun) },
+    Face("Rosso", .red) { Rally(p: $0, style: .twin) },
+    Face("Maranello", Color(red: 1, green: 0.45, blue: 0.51)) { Trio(p: $0) },
+    Face("Heritage", pearl) { Chronometer(panel: $0) },
   ]
 }

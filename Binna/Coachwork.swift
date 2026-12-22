@@ -2,12 +2,11 @@ import SwiftUI
 
 struct Instrument: View {
   let p: Panel
-  var bronze = false
   var power = false
   var clock = false
   var size = 340.0
-  var ink: Color { bronze ? Color(red: 0.97, green: 0.88, blue: 0.78) : Color(white: 0.87) }
-  var needle: Color { bronze ? Color(red: 1, green: 0.22, blue: 0.32) : Color(red: 0.65, green: 0.70, blue: 1) }
+  let ink = Color(red: 0.97, green: 0.88, blue: 0.78)
+  let needle = Color(red: 1, green: 0.22, blue: 0.32)
   var value: Double? {
     power ? p.sample.power.map { Double($0) } : p.sample.mph.map { _ in p.velocity }
   }
@@ -15,9 +14,9 @@ struct Instrument: View {
   var upper: Double { power ? 240 : p.metric ? 240 : 160 }
   var body: some View {
     ZStack {
-      Image(bronze ? "Bronze" : "Steel").resizable().frame(width: 340, height: 340)
+      Image("Bronze").resizable().frame(width: 340, height: 340)
       Circle().fill(RadialGradient(
-        colors: [bronze ? Color(red: 0.19, green: 0.047, blue: 0.065) : Color(red: 0.075, green: 0.08, blue: 0.12), .black],
+        colors: [Color(red: 0.19, green: 0.047, blue: 0.065), .black],
         center: UnitPoint(x: 0.48, y: 0.38), startRadius: 16, endRadius: 164
       )).padding(10)
       Circle().strokeBorder(ink.opacity(0.28), lineWidth: 1).padding(11)
@@ -55,23 +54,19 @@ struct Instrument: View {
           hand(149, 4, angle, needle).animation(
             .easeOut(duration: 0.18), value: angle)
         }
-        if bronze {
-          Circle().fill(.black.gradient).frame(width: 166, height: 166).overlay(
-            Circle().stroke(.white.opacity(0.16)))
-          let reading = Text(power ? p.power : p.speed).font(
-            .system(size: power ? 56 : 85, weight: .semibold, design: .rounded)
-          ).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
-            .foregroundStyle(.white).frame(width: 150)
-          Group {
-            if power { reading }
-            else { reading.speedAvailability(p, width: 54, height: 5, tint: pearl) }
-          }.offset(y: -9)
-          label(power ? "kW" : p.unit, 21, pearl).offset(y: 46)
-        } else {
-          label(power ? "kW" : p.unit, 21, ink).offset(y: 73)
-        }
+        Circle().fill(.black.gradient).frame(width: 166, height: 166).overlay(
+          Circle().stroke(.white.opacity(0.16)))
+        let reading = Text(power ? p.power : p.speed).font(
+          .system(size: power ? 56 : 85, weight: .semibold, design: .rounded)
+        ).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+          .foregroundStyle(.white).frame(width: 150)
+        Group {
+          if power { reading }
+          else { reading.speedAvailability(p, width: 54, height: 5, tint: pearl) }
+        }.offset(y: -9)
+        label(power ? "kW" : p.unit, 21, pearl).offset(y: 46)
       }
-      if clock || !bronze {
+      if clock {
         Circle().fill(
           .linearGradient(colors: [.gray, .black], startPoint: .top, endPoint: .bottom)
         ).frame(width: 32, height: 32).shadow(radius: 3)
@@ -98,30 +93,10 @@ struct Trio: View {
     ZStack {
       RadialGradient(colors: [Color(red: 0.125, green: 0.027, blue: 0.042), .black],
                      center: .center, startRadius: 58, endRadius: 405)
-      Instrument(p: p, bronze: true, power: true, size: 206).position(x: 182, y: 232)
-      Instrument(p: p, bronze: true, clock: true, size: 206).position(x: 718, y: 232)
-      Instrument(p: p, bronze: true, size: 341).shadow(radius: 12).position(x: 450, y: 181)
+      Instrument(p: p, power: true, size: 206).position(x: 182, y: 232)
+      Instrument(p: p, clock: true, size: 206).position(x: 718, y: 232)
+      Instrument(p: p, size: 341).shadow(radius: 12).position(x: 450, y: 181)
       label(p.sample.gear, 34, pearl).position(x: 450, y: 373)
-    }
-  }
-}
-struct Twins: View {
-  let p: Panel
-  var body: some View {
-    ZStack {
-      LinearGradient(colors: [Color(red: 0.09, green: 0.095, blue: 0.135), .black],
-                     startPoint: .top, endPoint: .bottom)
-      Instrument(p: p, size: 286).position(x: 215, y: 202)
-      Instrument(p: p, power: true, size: 286).position(x: 685, y: 202)
-      VStack(spacing: 4) {
-        label(p.sample.gear, 24, .white.opacity(0.83))
-        Text(p.speed).font(.system(size: 81, weight: .semibold)).fontWidth(.condensed)
-          .monospacedDigit().lineLimit(1).minimumScaleFactor(0.48).frame(width: 164, height: 96)
-          .speedAvailability(p, width: 52, height: 5, tint: .white)
-        label(p.unit, 20, .white.opacity(0.72))
-        Rectangle().fill(.white.opacity(0.18)).frame(width: 74, height: 1).padding(.vertical, 6)
-        label(p.power + " kW", 20, .white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.6)
-      }.frame(width: 168)
     }
   }
 }
@@ -138,6 +113,12 @@ enum GarageCar: String, CaseIterable {
     case .trueno: "Toyota AE86 Trueno"
     case .countach: "Countach LP500S"
     }
+  }
+
+  func advanced(by offset: Int) -> Self {
+    let cars = Self.allCases
+    let index = cars.firstIndex(of: self) ?? 0
+    return cars[((index + offset) % cars.count + cars.count) % cars.count]
   }
 
   var sceneName: String {
@@ -164,45 +145,6 @@ struct Lane: View {
         Text(p.unit)
       }.font(.system(size: 32, weight: .semibold, design: .rounded)).position(x: 244,y: 287)
       if p.sample.power != nil { label(p.power + " kW", 26, ice).position(x: 244, y: 351) }
-    }
-  }
-}
-struct Ribbon: View {
-  let p: Panel
-  var body: some View {
-    ZStack {
-      Canvas { c, _ in
-        for i in 0..<42 {
-          let d = Double(i) / 42
-          var line = Path()
-          line.move(to: CGPoint(x: 0, y: 276 + 25 * cos(d * 6)))
-          line.addCurve(
-            to: CGPoint(x: 450, y: 60 + d * 19),
-            control1: CGPoint(x: 150 + d * 127, y: 280 - d * 50),
-            control2: CGPoint(x: 90 + d * 70, y: 60 + d * 19))
-          line.addCurve(
-            to: CGPoint(x: 900, y: 276 + 25 * cos(d * 6)),
-            control1: CGPoint(x: 810 - d * 70, y: 60 + d * 19),
-            control2: CGPoint(x: 750 - d * 127, y: 280 - d * 50))
-          c.stroke(
-            line,
-            with: .linearGradient(
-              Gradient(colors: [
-                amber.opacity(0.12), pearl.opacity(0.55), ice.opacity(0.19), pearl.opacity(0.55),
-                amber.opacity(0.12),
-              ]), startPoint: .zero, endPoint: CGPoint(x: 900, y: 0)), lineWidth: i == 20 ? 3 : 0.65
-          )
-        }
-      }.shadow(color: pearl, radius: 9)
-      Text(p.speed).font(.system(size: 175, weight: .semibold, design: .rounded)).monospacedDigit()
-        .speedAvailability(p, width: 96, height: 8, tint: pearl).position(x: 449, y: 189)
-      label(p.unit, 25, pearl).position(x: 450, y: 286)
-      HStack(spacing: 25) {
-        ForEach(["P", "R", "N", "D"], id: \.self) { g in
-          label(g, 30, g == p.sample.gear ? pearl : .gray).shadow(
-            color: g == p.sample.gear ? pearl : .clear, radius: 7)
-        }
-      }.position(x: 450, y: 347)
     }
   }
 }

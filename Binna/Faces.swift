@@ -1,7 +1,6 @@
 import SwiftUI
 
 let ice = Color(red: 0.61, green: 0.93, blue: 1)
-let jade = Color(red: 0.48, green: 1, blue: 0.83)
 
 struct Panel: View {
   let face: Face, sample: Sample, metric: Bool, distance: Double
@@ -42,7 +41,6 @@ extension View {
       }
   }
 }
-let amber = Color(red: 1, green: 0.43, blue: 0.1)
 let pearl = Color(red: 1, green: 0.94, blue: 0.78)
 func label(_ s: String, _ size: Double = 14, _ tint: Color = .white) -> some View {
   Text(s).font(.system(size: size, weight: .semibold, design: .rounded)).monospacedDigit()
@@ -260,7 +258,7 @@ struct Glance: View {
 
 struct Rally: View {
   let p: Panel
-  enum Style { case sun, twin, race }
+  enum Style { case sun, twin }
   let style: Style
   var body: some View {
     ZStack {
@@ -271,23 +269,6 @@ struct Rally: View {
         VStack { label(p.power,45); label("kW",23,.yellow) }.position(x:733,y:200)
       case .twin:
         HStack(spacing:22) { dial(false);dial(true) }.frame(width:732,height:355)
-      case .race:
-        Canvas { c,_ in
-          let limit = p.metric ? 240 : 160
-          for i in 0...80 {
-            let x = 94 + Double(i)*8.9
-            let major = i%10 == 0
-            let on = p.sample.mph != nil && Double(i*limit)/80 <= p.velocity
-            let ink:Color = i >= 65 ? .red : .orange
-            c.fill(Path(CGRect(x:x,y:83,width:6,height:major ? 41 : 29)),with:.color(on ? ink : ink.opacity(0.24)))
-            if major { c.draw(Text(String(i*limit/80)).font(.system(size:21,weight:.bold,design:.rounded)).foregroundColor(.white),at:CGPoint(x:x+3,y:60)) }
-          }
-          var rail = Path(); rail.addLines([CGPoint(x:82,y:318),CGPoint(x:267,y:318),CGPoint(x:312,y:364),CGPoint(x:588,y:364),CGPoint(x:633,y:318),CGPoint(x:818,y:318)]); c.stroke(rail,with:.color(.orange),lineWidth:2)
-        }
-        label(p.speed,158).italic().speedAvailability(p, width: 92, height: 8, tint: .orange, square: true).position(x:450,y:225)
-        label(p.unit,25,.orange).position(x:450,y:329)
-        VStack { label("GEAR",19,.orange);label(p.sample.gear,68) }.position(x:175,y:228)
-        VStack { label("kW",21,.orange);label(p.power,50) }.position(x:725,y:228)
       }
     }
   }

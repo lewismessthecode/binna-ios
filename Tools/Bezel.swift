@@ -3,7 +3,7 @@ import AppKit
 import Foundation
 
 let n = 1200
-for warm in [false, true] {
+do {
   var px = [UInt8](repeating: 0, count: n * n * 4)
   for y in 0..<n {
     for x in 0..<n {
@@ -26,8 +26,7 @@ for warm in [false, true] {
         if t < 0.14 || t > 0.87 { k *= 0.22 }
         if t < 0.035 || abs(t - 0.84) < 0.02 { k += 0.35 }
       }
-      let tint = warm ? 0.69 : 0.98
-      for (j, c) in [k, k * (warm ? 0.84 : 0.99), k * tint].enumerated() {
+      for (j, c) in [k, k * 0.84, k * 0.69].enumerated() {
         px[i + j] = UInt8(min(255, max(0, 255 * c)))
       }
       px[i + 3] = 255
@@ -39,7 +38,7 @@ for warm in [false, true] {
     bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
     provider: CGDataProvider(data: Data(px) as CFData)!, decode: nil, shouldInterpolate: true,
     intent: .defaultIntent)!
-  let file = warm ? "Bronze" : "Steel"
+  let file = "Bronze"
   try NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])!.write(
     to: URL(fileURLWithPath: "Binna/Assets.xcassets/" + file + ".imageset/" + file + ".png"))
 }

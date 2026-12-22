@@ -19,6 +19,7 @@ struct DashShortcuts: AppShortcutsProvider {
   }
 }
 @main struct BinnaApp: App {
+  init() { Face.migrateSelection(in: .standard) }
   var body: some Scene { WindowGroup { Dashboard().preferredColorScheme(.dark) } }
 }
 /// A single crisp detent for an intentional UI action; never driven by telemetry.
@@ -65,7 +66,7 @@ struct DashShortcuts: AppShortcutsProvider {
 
 struct Dashboard: View {
   @State private var car = Telemetry()
-  @AppStorage("face") private var face = Face.allCases[0]
+  @AppStorage("face") private var face = Face.slipstream
   @AppStorage("metric") private var metric = Locale.current.measurementSystem != .us
   @Environment(\.scenePhase) var phase
   @Environment(\.accessibilityReduceMotion) private var reduced
@@ -77,8 +78,8 @@ struct Dashboard: View {
   @State private var indicator = false
   @State private var hintID = 0
   @State private var editVIN = false
-  private var dotCount: Int { face.rawValue == "Bento" ? 3 : face.rawValue == "Slipstream" ? GarageCar.allCases.count : 0 }
-  private var dotIndex: Int { face.rawValue == "Bento" ? min(max(page, 0), 2) : GarageCar.allCases.firstIndex(of:model) ?? 0 }
+  private var dotCount: Int { face == .bento ? 3 : face == .slipstream ? GarageCar.allCases.count : 0 }
+  private var dotIndex: Int { face == .bento ? min(max(page, 0), 2) : GarageCar.allCases.firstIndex(of:model) ?? 0 }
   @AppStorage("stackPage") private var page = 0
   @AppStorage("nightMode") private var nightMode = 0
   @State private var brightness = UIScreen.main.brightness
@@ -90,7 +91,7 @@ struct Dashboard: View {
   @State private var controls = false
   @AppStorage("garageCar") private var model = GarageCar.sedan
   private enum DragRoute {
-    case dashboard, vertical, orbit(start: Double, elevation: Double), cancelled
+    case dashboard, vertical, orbit(start: Double, elevation: Double), vehicleChanged, cancelled
   }
   @State private var dragRoute: DragRoute?
   @GestureState private var dragging = false
@@ -132,9 +133,6 @@ struct Dashboard: View {
         if let saved = UserDefaults.standard.string(forKey: "garageCar"), GarageCar(rawValue: saved) == nil {
           model = .sedan
         }
-        let old = UserDefaults.standard.string(forKey:"face")
-        if old == "Lightwell" { face = Face(rawValue: "Warp") ?? Face.allCases[0] }
-        if old == "Tempo" || old == "Dusk" { page = old == "Tempo" ? 1 : 2; face = Face.allCases[0] }
       }
       .onChange(of: model) { hintID += 1 }
       .onChange(of: gallery) { if !gallery { hintID += 1 } }
@@ -233,12 +231,12 @@ struct Dashboard: View {
               Picker("Appearance", selection:$nightMode) {
                 Text("Automatic").tag(0); Text("Day").tag(1); Text("Night").tag(2)
               }
-              if face.rawValue == "Bento" {
+              if face == .bento {
                 Picker("Widgets",selection:$page) {
                   Text("Bento").tag(0); Text("Tempo").tag(1); Text("Dusk").tag(2)
                 }.pickerStyle(.segmented)
               }
-              if face.rawValue == "Slipstream" {
+              if face == .slipstream {
                 Picker("Vehicle illustration", selection: Binding(get: { model }, set: {
                   if canEdit && $0 != model { model = $0; haptics.detent() }
                 })) {
@@ -374,7 +372,7 @@ struct Dashboard: View {
   }
 
   private var orbitCar: GarageCar? {
-    guard canEdit, face.rawValue == "Slipstream" else { return nil }
+    guard canEdit, face == .slipstream else { return nil }
     let now = ProcessInfo.processInfo.systemUptime
     return car.session.screen(at: now) == .demo || car.session.reading(at: now).mph == 0 ? model : nil
   }
@@ -411,6 +409,14 @@ struct Dashboard: View {
     }
   }
 
+  private func switchVehicle(up: Bool) {
+    guard canEdit else { return }
+    controls = false
+    resetOrbit()
+    model = model.advanced(by: up ? 1 : -1)
+    haptics.detent()
+  }
+
   private func instruments(_ screen: DriveSession.Screen, data: Sample) -> some View {
     let noData = screen == .waiting || screen == .interrupted
     let panelScale = min(scale, 1 - abs(lift) / 200)
@@ -421,6 +427,8 @@ struct Dashboard: View {
       Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo)
         .environment(\.slipstreamAngle, angle)
         .environment(\.roadElevation, elevation)
+        .environment(\.dashboardRoad, true)
+        .environment(\.preloadGarage, canEdit && !settings && !gallery && !economical)
         .scaleEffect(panelScale).offset(y: lift)
         .id(face).transition(.opacity)
       if indicator && dotCount > 0 && canEdit && !settings && !gallery {
@@ -502,6 +510,11 @@ struct Dashboard: View {
               }
             }
           }
+          if face == .slipstream, case .vertical = dragRoute,
+             canEdit, abs(dy) >= 36, abs(dy) > abs(dx) * 1.4 {
+            dragRoute = .vehicleChanged
+            switchVehicle(up: dy < 0)
+          }
           if case let .orbit(start, height) = dragRoute {
             guard orbitCar != nil else { resetOrbit(); return }
             angle = start - Double(dx) / panelScale
@@ -512,7 +525,8 @@ struct Dashboard: View {
           defer { dragRoute = nil }
           guard phase == .active else { return }
           let dx = value.translation.width, dy = value.translation.height
-          if face.rawValue == "Slipstream", abs(dy) >= 30, abs(dy) > abs(dx) * 1.4 {
+          if case .vehicleChanged = dragRoute { return }
+          if face == .slipstream, abs(dy) >= 30, abs(dy) > abs(dx) * 1.4 {
             if case .orbit = dragRoute { resetOrbit() }
             if dragRoute != nil { dragRoute = .vertical }
           }
@@ -522,16 +536,12 @@ struct Dashboard: View {
             returnToRear()
           case .vertical:
             guard canEdit, abs(dy) >= 30 else { return }
-            if face.rawValue == "Bento" {
+            if face == .bento {
               controls = false
               withAnimation(reduced ? nil : .easeOut(duration: 0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
               haptics.detent()
-            } else if face.rawValue == "Slipstream" {
-              controls = false
-              let cars = GarageCar.allCases
-              let index = cars.firstIndex(of: model) ?? 0
-              model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
-              haptics.detent()
+            } else if face == .slipstream {
+              switchVehicle(up: dy < 0)
             }
           case .dashboard:
             guard abs(dx) >= 30 else { return }
@@ -544,7 +554,7 @@ struct Dashboard: View {
                     + (dx < 0 ? 1 : -1)) % items.count]
             }
             haptics.press()
-          case .cancelled, nil:
+          case .vehicleChanged, .cancelled, nil:
             break
           }
         })
