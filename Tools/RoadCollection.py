@@ -84,8 +84,16 @@ for mat in bpy.data.materials:
             finish(mat,(.035,.042,.055),.48,.32)
     if slug not in ('F40','M3'):
         continue
-    if key in ('f40_headlights','super_headlight','glass_light','light_inner','super_reverselight','f40_window.001'):
-        finish(mat,(.74,.79,.84),.38,.18)
+    if slug == 'F40' and key == 'f40_headlights':
+        # Closed, unlit fixed nose lenses: smoked neutral surface, not opaque white.
+        finish(mat,(.115,.14,.16),.44,.17)
+    elif slug == 'F40' and key == 'super_headlight':
+        # The reflector should catch a highlight without making the entire lens glow.
+        finish(mat,(.31,.34,.36),.67,.24)
+    elif slug == 'F40' and key == 'f40_window.001':
+        finish(mat,(.039,.049,.058),.30,.32)
+    elif key in ('glass_light','light_inner','super_reverselight'):
+        finish(mat,(.67,.71,.74),.38,.24)
     elif key in ('super_brakelight','red_light_glass','emission_back'):
         finish(mat,(.66,.005,.008),.17,.19)
     elif 'orange_glass' in key or key=='super_signal_l':

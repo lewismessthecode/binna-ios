@@ -509,41 +509,76 @@ struct MotionStudioFace: View {
   }
 
   private func airflow(_ c: GraphicsContext, _ phase: Double, _ speed: Double) {
-    // Stylized streamlines, not CFD: split at the nose, compress over the airbox,
-    // and fan out after the rear wing. Vary the wake but keep the upstream flow clean.
-    for i in 0..<22 {
-      let upper = i < 15
-      let lane = upper ? Double(i) : Double(21 - i)
-      let base = upper ? 102 + lane * 7.85 : 237 + lane * 9.5
-      func point(_ t: Double) -> CGPoint {
-        let x = 391 + t * 533
-        func bump(_ center: Double, _ span: Double) -> Double { exp(-pow((x - center) / span, 2)) }
-        let weight = upper ? 0.23 + 0.77 * pow(lane / 14, 1.4) : 1 - lane * 0.095
-        let lift = 21 * bump(574, 118) + 54 * bump(705, 106) + 18 * bump(805, 69)
-        let floor = 48 * bump(667, 156) + 15 * bump(801, 77)
-        let behind = max(0, (x - 791) / 110)
-        let eddy = sin(behind * (8.6 - lane * 0.23) + Double(i) * 0.78 - phase * 4.7)
-        let wake = behind * (3 + speed * 10) * weight * eddy
-        return CGPoint(x: x, y: base + (upper ? -weight * lift : weight * floor) + wake)
+    // Wind-tunnel smoke study: the strands wrap around the side silhouette.
+    let cool = Color(red: 0.37, green: 0.55, blue: 0.67)
+    let cold = Color(red: 0.66, green: 0.81, blue: 0.89)
+    let intensity = missing ? 0.15 : 0.48 + 0.44 * speed
+    let streams: [(base: Double, lift: Double, mass: Double)] = [
+      (121, -31, 3), (149, -45, 10), (165, -51, 5.2), (190, -54, 7.3), (210, -57, 3.8),
+      (251, -0.8, 3.1), (258, 0.2, 4.6), (268, 1.1, 2.2)
+    ]
+    for (index, stream) in streams.enumerated() {
+      let underfloor = index >= 5
+      func shape(_ t: Double) -> (x: Double, y: Double, width: Double) {
+        let x = 352 + 565*t
+        func g(_ center: Double, _ spread: Double) -> Double { exp(-pow((x-center)/spread, 2)) }
+        let wake = max(0, min(1, (x-779)/138))
+        let shear = sin(10.5*wake - phase*3.2 + Double(index)*0.61)
+        let lift = 0.31*g(545,91) + 0.98*g(697,135) + 0.17*g(797,75)
+        let y: Double
+        if underfloor {
+          // Tight near the floor. Only the wake opens after the diffuser;
+          // the bottom boundary stays near the ground, not a mirrored roof arc.
+          let exit = max(0, min(1, (x - 772) / 145))
+          let spread = exit*exit*(3-2*exit)
+          y = stream.base + stream.lift*g(704,115)
+            + spread*(Double(index - 5)*8 - 9 + 3.2*shear)
+        } else {
+          y = stream.base + stream.lift*lift + wake*wake*((8 + Double(index % 3)*2)*shear + stream.lift*0.15)
+        }
+        let width = stream.mass * (0.68 + 0.22*g(518,131) - 0.22*g(699,62) + 0.39*wake)
+        return (x,y,width)
       }
-      func trace(_ a: Double, _ b: Double, _ steps: Int) -> Path {
+      func ribbon(_ a: Double, _ b: Double, _ halfWidth: Double, offset: Double = 0) -> Path {
         Path { p in
-          p.move(to: point(a))
-          for j in 1...steps { p.addLine(to: point(a + (b - a) * Double(j) / Double(steps))) }
+          for side in [1.0,-1.0] {
+            for j in 0...46 {
+              let u = Double(j)/46
+              let t = a + (b-a)*(side > 0 ? u : 1-u)
+              let q = shape(t)
+              let taper = 0.14 + 0.86*pow(max(0,sin(.pi*(t-a)/(b-a))),0.44)
+              let pt = CGPoint(x: q.x, y: q.y + q.width*(offset + side*halfWidth*taper))
+              if j == 0 && side > 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+            }
+          }
+          p.closeSubpath()
         }
       }
-      let brightness = i.isMultiple(of: 4) ? 0.39 : 0.21
-      c.stroke(trace(0, 1, 58), with: .linearGradient(
-        Gradient(colors: [.clear, windSilver.opacity(brightness), windSilver.opacity(brightness * 0.68), .clear]),
-        startPoint: point(0), endPoint: point(1)), lineWidth: i.isMultiple(of: 4) ? 1.35 : 0.76)
-      guard speed > 0 else { continue }
-      for k in 0..<2 {
-        let age = Double(i) * 0.618 + Double(k) * 0.50 + phase * (0.69 + 0.013 * lane)
-        let head = age - floor(age), tail = max(0, head - (0.026 + 0.15 * speed))
-        let alpha = 0.66 * sin(head * .pi)
-        c.stroke(trace(tail, head, 11), with: .linearGradient(
-          Gradient(colors: [.clear, windSilver.opacity(alpha * 0.26), windSilver.opacity(alpha)]),
-          startPoint: point(tail), endPoint: point(head)), lineWidth: i.isMultiple(of: 4) ? 2 : 1.15)
+      func shade(_ a: Double, _ b: Double, _ tint: Color, _ opacity: Double) -> GraphicsContext.Shading {
+        let alpha = opacity*intensity
+        return .linearGradient(Gradient(stops: [
+          .init(color: .clear, location: 0), .init(color: tint.opacity(alpha*0.33), location: 0.23),
+          .init(color: tint.opacity(alpha), location: 0.56), .init(color: tint.opacity(alpha*0.56), location: 0.78),
+          .init(color: .clear, location: 1)
+        ]), startPoint: CGPoint(x: shape(a).x, y: 0), endPoint: CGPoint(x: shape(b).x, y: 0))
+      }
+      let start = [0.10, 0.02, 0.18, 0.06, 0.25, 0.15, 0.23, 0.37][index]
+      let end = [0.96, 1.0, 0.88, 1.0, 0.91, 0.92, 1.0, 0.95][index]
+      let light = [0.42, 0.96, 0.57, 0.88, 0.60, 0.50, 0.67, 0.32][index]
+      var mist = c
+      mist.addFilter(.blur(radius: 3.6))
+      mist.fill(ribbon(start, end, 1.16), with: shade(start, end, cool, 0.42 * light))
+      var body = c
+      body.addFilter(.blur(radius: 1.25))
+      for (w, alpha) in [(0.76,0.16),(0.49,0.15),(0.25,0.17)] {
+        body.fill(ribbon(start, end, w), with: shade(start, end, cold, alpha*light))
+      }
+      let movement = phase * (0.48 + Double(index)*0.026) + Double(index)*0.217
+      let b = start + 0.13 + (end - start - 0.13)*(movement-floor(movement))
+      let a = max(start, b - (0.24 + 0.10*speed))
+      body.fill(ribbon(a, b, 0.24, offset: -0.17), with: shade(a, b, windSilver, 0.27*light))
+      if index == 1 || index == 3 {
+        body.fill(ribbon(0.26, 0.94, 0.11, offset: -0.34), with: shade(0.26, 0.94, cold, 0.28))
       }
     }
   }

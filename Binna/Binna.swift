@@ -91,7 +91,7 @@ struct Dashboard: View {
   @State private var controls = false
   @AppStorage("garageCar") private var model = GarageCar.sedan
   private enum DragRoute {
-    case dashboard, vertical, orbit(start: Double, elevation: Double), vehicleChanged, cancelled
+    case dashboard, vertical, orbit(start: Double, elevation: Double), cancelled
   }
   @State private var dragRoute: DragRoute?
   @GestureState private var dragging = false
@@ -426,9 +426,10 @@ struct Dashboard: View {
   private func instruments(_ screen: DriveSession.Screen, data: Sample) -> some View {
     let noData = screen == .waiting || screen == .interrupted
     let panelScale = min(scale, 1 - abs(lift) / 200)
-    let carRegion = CGRect(x: 450 + (623 - 450 - 120) * panelScale,
-                           y: 200 + lift + (235 - 200 - 75) * panelScale,
-                           width: 240 * panelScale, height: 150 * panelScale)
+    // The ground immediately around the car is also a valid grab area.
+    let carRegion = CGRect(x: 450 + (508 - 450) * panelScale,
+                           y: 200 + lift + (127 - 200) * panelScale,
+                           width: 230 * panelScale, height: 213 * panelScale)
     return ZStack {
       Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo, garageCar: face == .slipstream ? model : nil)
         .environment(\.slipstreamAngle, angle)
@@ -499,48 +500,34 @@ struct Dashboard: View {
         .updating($dragging) { _, active, _ in active = true }
         .onChanged { value in
           guard phase == .active else { return }
-          let dx = value.translation.width, dy = value.translation.height
-          let onCar = carRegion.contains(value.startLocation) && orbitCar != nil
+          let canGrabCar = carRegion.contains(value.startLocation) && orbitCar != nil
           if dragRoute == nil {
-            if onCar && max(abs(dx), abs(dy)) < 18 { return }
-            if abs(dy) > abs(dx) * (onCar ? 0.92 : 1.2) {
-              dragRoute = .vertical
-            } else if abs(dx) > abs(dy) * 1.2 {
-              if onCar {
-                returnTask?.cancel()
-                returnTask = nil
-                dragRoute = .orbit(start: angle, elevation: elevation)
-              } else {
-                dragRoute = .dashboard
-              }
+            switch DashboardSwipe.intent(for: value.translation, canGrabCar: canGrabCar) {
+            case .vertical: dragRoute = .vertical
+            case .dashboard: dragRoute = .dashboard
+            case .orbit:
+              returnTask?.cancel()
+              returnTask = nil
+              dragRoute = .orbit(start: angle, elevation: elevation)
+            case nil: break
             }
-          }
-          if face == .slipstream, case .vertical = dragRoute,
-             canEdit, abs(dy) >= 36, abs(dy) > abs(dx) * 1.4 {
-            dragRoute = .vehicleChanged
-            switchVehicle(up: dy < 0)
           }
           if case let .orbit(start, height) = dragRoute {
             guard orbitCar != nil else { resetOrbit(); return }
-            angle = start - Double(dx) / panelScale
-            elevation = min(75, max(-6, height - Double(dy) * 0.62 / panelScale))
+            angle = start - Double(value.translation.width) / panelScale
+            elevation = min(75, max(-6, height - Double(value.translation.height) * 0.62 / panelScale))
           }
         }
         .onEnded { value in
           defer { dragRoute = nil }
           guard phase == .active else { return }
           let dx = value.translation.width, dy = value.translation.height
-          if case .vehicleChanged = dragRoute { return }
-          if face == .slipstream, abs(dy) >= 30, abs(dy) > abs(dx) * 1.4 {
-            if case .orbit = dragRoute { resetOrbit() }
-            if dragRoute != nil { dragRoute = .vertical }
-          }
           switch dragRoute {
           case .orbit:
             guard orbitCar != nil else { resetOrbit(); return }
             returnToRear()
           case .vertical:
-            guard canEdit, abs(dy) >= 30 else { return }
+            guard canEdit, DashboardSwipe.commitsVertical(value.translation) else { return }
             if face == .bento {
               controls = false
               withAnimation(reduced ? nil : .easeOut(duration: 0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
@@ -549,7 +536,7 @@ struct Dashboard: View {
               switchVehicle(up: dy < 0)
             }
           case .dashboard:
-            guard abs(dx) >= 30 else { return }
+            guard DashboardSwipe.commitsDashboard(value.translation) else { return }
             controls = false
             let items = Face.allCases
             withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) {
@@ -559,7 +546,7 @@ struct Dashboard: View {
                     + (dx < 0 ? 1 : -1)) % items.count]
             }
             haptics.press()
-          case .vehicleChanged, .cancelled, nil:
+          case .cancelled, nil:
             break
           }
         })

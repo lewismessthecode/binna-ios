@@ -53,6 +53,29 @@ struct PaintPicker: View {
   }
 }
 
+private struct RearCamera {
+  let pitch: Double
+  var distance: Float = 11.6
+  var targetHeight: Float = 0.94
+  var fieldOfView: Float = 34
+
+  static func pose(for car: GarageCar) -> Self {
+    // Same rear centerline. Give tall bodies room and let lower cars show their shoulders.
+    switch car {
+    case .sedan: Self(pitch: 32, distance: 11.7)
+    case .pickup: Self(pitch: 28, distance: 12.4, targetHeight: 1.05)
+    case .turbo: Self(pitch: 23, distance: 9.1, fieldOfView: 43)
+    case .countach: Self(pitch: 31, distance: 11.5)
+    case .trueno: Self(pitch: 32, distance: 11.6)
+    case .stratos: Self(pitch: 32, distance: 11.4)
+    case .neon: Self(pitch: 29, distance: 11.7)
+    case .f40: Self(pitch: 32, distance: 11.6)
+    case .m3: Self(pitch: 34)
+    case .formula: Self(pitch: 34, distance: 12.0)
+    }
+  }
+}
+
 struct SlipstreamOrbit: View {
   @AppStorage private var f40: CoachPaint
   @AppStorage private var m3: CoachPaint
@@ -168,12 +191,11 @@ private struct RoadScene: UIViewRepresentable {
       #endif
       rear.translatesAutoresizingMaskIntoConstraints = false
       view.addSubview(rear)
-      // Center of the 540px crop in a 1200px square, projected onto the 400pt panel.
       NSLayoutConstraint.activate([
-        rear.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.45),
+        rear.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.60),
         rear.heightAnchor.constraint(equalTo: rear.widthAnchor),
         rear.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-        rear.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: 40)
+        rear.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: 24)
       ])
       NotificationCenter.default.addObserver(self, selector: #selector(releaseParkedScene),
                                              name: UIApplication.didEnterBackgroundNotification, object: nil)
@@ -196,6 +218,7 @@ private struct RoadScene: UIViewRepresentable {
     private let gray = Entity()
     private var rails: [Entity] = []
     private var contact: ModelEntity?
+    private var roadFade: ModelEntity?
     private var subscription: (any Combine.Cancellable)?
     private var speed: Float = 0
     private var idle: Bool?
@@ -263,9 +286,9 @@ private struct RoadScene: UIViewRepresentable {
         var material = PhysicallyBasedMaterial()
         material.baseColor = .init(tint: paint.color)
         if car == .countach || car == .f40 || car == .formula { material.faceCulling = .none }
-        material.roughness = car == .turbo ? 0.25 : car == .pickup ? 0.27 : 0.21
-        material.metallic = car == .turbo ? 0.27 : car == .pickup ? 0.82 : 0.4
-        material.clearcoat = car == .turbo ? 0.78 : car == .pickup ? 0.24 : 0.92
+        material.roughness = car == .turbo ? 0.25 : car == .pickup ? 0.27 : car == .f40 ? 0.25 : 0.21
+        material.metallic = car == .turbo ? 0.27 : car == .pickup ? 0.82 : car == .f40 ? 0.22 : 0.4
+        material.clearcoat = car == .turbo ? 0.78 : car == .pickup ? 0.24 : car == .f40 ? 0.54 : 0.92
         material.clearcoatRoughness = 0.15
         for part in enamel { replaceMaterials(on: part, with: material) }
       }
@@ -295,6 +318,10 @@ private struct RoadScene: UIViewRepresentable {
 
       // Never leave the previous car on screen while USDZ is being decoded.
       rear.image = UIImage(named: "\(car.sceneName)-\(paint.rawValue)")
+      // The 930 keeps its original 540px crop inside the newer 720px footprint.
+      rear.transform = car == .turbo
+        ? CGAffineTransform(translationX: 0, y: 16).scaledBy(x: 0.75, y: 0.75)
+        : .identity
       rear.isHidden = false
       guard dashboard, loader == nil else { return }
       loader = Task { [weak self] in
@@ -356,6 +383,8 @@ private struct RoadScene: UIViewRepresentable {
         road.isEnabled = false
         gray.isEnabled = false
         for rail in rails { rail.isEnabled = false }
+        roadFade?.isEnabled = false
+        contact?.isEnabled = false
         root.addChild(model)
         vehicle.entity.isEnabled = true
         view.environment.background = .color(.white)
@@ -384,11 +413,13 @@ private struct RoadScene: UIViewRepresentable {
          lastCar == car, lastYaw == yaw, lastElevation == elevation { return }
       cameraPose = (car, yaw, elevation)
       guard visible != nil || (yaw == 0 && elevation == 0) else { cameraPose = nil; return }
-      let pitch = Float(min(90, (car == .turbo ? 23 : 18) + elevation)) * .pi / 180
+      let pose = RearCamera.pose(for: car)
+      let pitch = Float(min(90, pose.pitch + elevation)) * .pi / 180
+      camera.camera.fieldOfViewInDegrees = pose.fieldOfView
       let spin = simd_quatf(angle: Float(yaw) * .pi / 180, axis: [0, 1, 0])
       let rotation = spin * simd_quatf(angle: -pitch, axis: [1, 0, 0])
       camera.orientation = rotation
-      camera.position = SIMD3<Float>(0, 0.94, 0) + rotation.act([0, 0, 9.1])
+      camera.position = SIMD3<Float>(0, pose.targetHeight, 0) + rotation.act([0, 0, pose.distance])
     }
 
     func updateMotion(speed: Float, idle: Bool, in view: ARView) {
@@ -463,6 +494,7 @@ private struct RoadScene: UIViewRepresentable {
         mat.blending = .transparent(opacity: 1.0)
         let fog = ModelEntity(mesh: .generatePlane(width: 4, depth: 160), materials: [mat])
         fog.position.y = 0.003
+        roadFade = fog
         root.addChild(fog)
       }
       let shadow = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 256), format: format).image { _ in
