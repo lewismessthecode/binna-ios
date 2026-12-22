@@ -1,4 +1,4 @@
-# Apex · First look
+# Binna · First look
 
 **X / English**
 
@@ -19,15 +19,15 @@ Today I paired it with my car and saw speed and gear come through over Bluetooth
 
 ## Store copy · draft
 
-Apex – Driving Dashboard
+Binna – Driving Dashboard
 
 Speed and gear at a glance
 
 Turn your mounted iPhone sideways for a clear view of speed. Pick from 15 dashboards, from a simple digital readout to classic dials. Choose km/h or mph and adjust the display to fit your mount.
 
-Try the simulated dashboard without a car. Use outdoor GPS for speed, or pair a compatible Tesla via Bluetooth for available gear and power readings. Pairing adds a driver key, not read-only access. Approve it in the vehicle with your physical key card. The VIN is kept in local settings and the private key in the device Keychain; Apex does not send them to a server. GPS does not require either. The vehicle illustration is independent of your paired vehicle.
+Try the simulated dashboard without a car. Use outdoor GPS for speed, or pair a compatible Tesla via Bluetooth for available gear and power readings. Pairing adds a driver key, not read-only access. Approve it in the vehicle with your physical key card. The VIN is kept in local settings and the private key in the device Keychain; Binna does not send them to a server. GPS does not require either. The vehicle illustration is independent of your paired vehicle.
 
-Set up while parked. Use your vehicle’s instruments as the primary reference. Apex is independent and is not affiliated with Tesla.
+Set up while parked. Use your vehicle’s instruments as the primary reference. Binna is independent and is not affiliated with Tesla.
 
 ## Review notes
 

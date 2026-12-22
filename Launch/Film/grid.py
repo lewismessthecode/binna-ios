@@ -1,4 +1,4 @@
-"""Apex keynote board; genuine app captures, vector graphics, no external art."""
+"""Binna keynote board; genuine app captures, vector graphics, no external art."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import numpy as np
@@ -66,7 +66,7 @@ a=tile((x0,714,399,302),(4,8,13),(14,27,53),(.49,.35));d=a[1]
 for r in [20,43,68]: d.ellipse(((200-r)*S,(109-r)*S,(200+r)*S,(109+r)*S),outline=(52,83,114),width=S)
 draw_line(a,[(198,62),(229,129),(200,116),(172,129),(198,62)],(153,211,255),3);label(a,'GPS speed',199,220,41,IVORY,1);label(a,'From your iPhone',199,263,20,MUTED);stamp(a)
 
-a=tile((x1,284,991,524),(7,8,11),(31,32,38),(.58,.60));label(a,'Apex',495,111,133,YELLOW,3);label(a,'Tesla Dashboard for iPhone',495,200,35,IVORY,10);device(a,'Bento',(159,249,675,310),1.5);stamp(a)
+a=tile((x1,284,991,524),(7,8,11),(31,32,38),(.58,.60));label(a,'Binna',495,111,133,YELLOW,3);label(a,'Tesla Dashboard for iPhone',495,200,35,IVORY,10);device(a,'Bento',(159,249,675,310),1.5);stamp(a)
 a=tile((x1,822,376,194),(12,11,10),(30,27,22));label(a,'km/h   /   mph',188,72,51,IVORY,1);label(a,'Switch units',188,139,22,MUTED);stamp(a)
 a=tile((835,822,601,194),(8,9,12),(27,24,35));label(a,'Night dimming',210,76,47,IVORY,1);label(a,'Lower the glow',210,136,22,MUTED);
 d=a[1];d.ellipse((437*S,54*S,526*S,143*S),fill=(171,174,204));d.ellipse((462*S,42*S,533*S,115*S),fill=(25,24,34));stamp(a)
@@ -74,4 +74,4 @@ d=a[1];d.ellipse((437*S,54*S,526*S,143*S),fill=(171,174,204));d.ellipse((462*S,4
 a=tile((x3,284,438,465),(9,9,10),(34,30,27),(.56,.45));p=capture('Cyber');w,h=p.size;glow_image(a,p,(.46*w,.12*h,.955*w,.9*h),(-32,35,497,321));label(a,'Speed · Gear · Power',219,389,33,IVORY,1);label(a,'With compatible Tesla telemetry',219,431,19,MUTED);stamp(a)
 a=tile((x3,763,438,253),(12,11,7),(47,36,13),(.28,.51));a[1].polygon([(59*S,96*S),(59*S,140*S),(96*S,118*S)],fill=YELLOW);label(a,'Demo mode',263,110,38,IVORY,1);label(a,'Try it without a car',263,157,22,MUTED);stamp(a)
 label((canvas,ImageDraw.Draw(canvas)), 'SIMULATED UI   /   NOT AFFILIATED WITH TESLA',960,1047,14,MUTED,10)
-canvas.save(P/'Apex-Bento-4K.png',optimize=True)
+canvas.save(P/'Binna-Bento-4K.png',optimize=True)

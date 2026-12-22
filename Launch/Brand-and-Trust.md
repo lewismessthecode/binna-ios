@@ -1,32 +1,6 @@
-# Apex · 品牌与信任草案
+# Binna · 品牌与信任
 
-现有工程名、App Icon、Bundle ID 都不动。先选方向，再改用户看见的显示名称和图标；没有必要因此移动目录或重命名 Xcode 工程。正式改名前检查快捷指令的显示名称、升级时已配对钥匙的兼容性和商店素材。
-
-## 名字：七个方向
-
-| 名字 | 联想 | 适合的产品方向 |
-| --- | --- | --- |
-| **Stillmile** | 安静、清楚地看见每一英里 | 审美克制、适合日常驾驶的第二仪表 |
-| **Gaugewell** | Gauge + well | 直接强调读数，偏成熟工具 |
-| **Dashloom** | Dashboard + loom，编织自己的仪表 | 可换表盘、可换小组件 |
-| **Laneglyph** | Lane + glyph，路上的符号 | 图形设计、界面辨识度 |
-| **Motiflane** | 每一种仪表都有一个 motif | 从原厂风到经典仪表的主题品牌 |
-| **Milearc** | Mile + arc，里程与表针的弧 | 复古表盘与现代数字并存 |
-| **Tacholine** | Tachometer + line，带一点车库气质 | 偏汽车玩家；容易联想到转速，作为通用产品优先级较低 |
-
-快速筛查：美国 App Store 搜索接口的前 12 条结果中，没有看到这七个候选的完全同名应用（2026-12-19）。这不是可注册性、商标、域名或全球重名检查。Laneform、Mileglow、Odomark 已有同名或近名应用；Dashvale 搜到近名 Dash Valley，未纳入。
-
-## 图标：五款程序绘制研究稿
-
-![五款图标，大尺寸和主屏缩略尺寸](Icons/Compare.png)
-
-- **Meridian** · 石板蓝＋暖铜。一个表弧和针，最容易读成仪表。
-- **Stack** · 鼠尾草绿＋暖白。把 Bento 的组件关系变成一个图形，不是一张微缩截图。
-- **Ribbon** · 雾紫＋淡杏。两条速度流线，对应 Slipstream；最具有视觉个性，但不直接表示车速。
-- **Orbit** · 暖砂＋赤陶。同心弧和偏心光点，像机械表与电子产品之间的造型。
-- **Pass** · 深松绿＋米金。山口和地平线，最安静，但可能被认作旅行应用。
-
-建议先看 **Stillmile + Meridian**，另留 **Dashloom + Stack**。a16z 第六版 Top 100 是消费 AI 产品榜，并不是图标趋势排名；可作为高辨识度独立符号的横向参考。正式图标方向以缩到主屏尺寸后还认得出、单一主要轮廓、少颜色为准，不追逐某种渐变。参考：[a16z 第六版](https://a16z.com/100-gen-ai-apps-6/)；[Apple App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons)。图稿在 `Launch/Icons/`，源脚本 `Tools/IconStudies.py`；未替换现有 App Icon。
+应用显示名称为 **Binna**，使用[白色护目镜猫头鹰图标](../Apex/Assets.xcassets/AppIcon.appiconset/Binna.png)。Xcode 工程与 Scheme 沿用 Apex，保留原 Bundle ID 和钥匙串服务标识，以支持覆盖升级。
 
 ## 设置内与商店文案
 

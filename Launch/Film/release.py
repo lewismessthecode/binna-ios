@@ -6,7 +6,7 @@ import numpy as n
 import film as f
 from cues import *
 ROOT=Path(__file__).parent
-board=c.imread(str(ROOT/'Apex-Bento-4K.png'));board=c.resize(board,(1920,1080),interpolation=c.INTER_AREA)
+board=c.imread(str(ROOT/'Binna-Bento-4K.png'));board=c.resize(board,(1920,1080),interpolation=c.INTER_AREA)
 f.face = __import__('functools').lru_cache(None)(lambda k:c.imread('Preview/StandBy/'+k+'.png'))
 _orig=f.bg
 def grade(color,p=0,amp=1):
@@ -50,7 +50,7 @@ def render(t):
     if t<TITLE:return bento(t-GRID)
     u=t-TITLE
     f.im=_orig((8,26,56),.84,0.46*math.exp(-2.7*u));q=f.out(u/.55)
-    f.text('Apex',454+28*(1-q),347,f.gold,idx=3,tr=-22,a=f.out(u/.18))
+    f.text('Binna',454+28*(1-q),347,f.gold,idx=3,tr=-22,a=f.out(u/.18))
     f.text('Tesla Dashboard for iPhone',716,59,idx=10,tr=-2,a=f.out((u-.11)/.42))
     f.text('INDEPENDENT IPHONE APP  /  NOT AFFILIATED WITH TESLA',988,18,(174,174,177),idx=10,tr=3,a=f.out((u-.6)/.5))
     return f.im

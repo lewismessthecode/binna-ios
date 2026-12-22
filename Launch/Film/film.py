@@ -95,6 +95,6 @@ def render(t):
  elif t<22:
   u=t-21;im=bg((15,135,197),u);tunnel(t,1);phone('Corsa',1470+3600*e(u),roll=18*e(u))
  else:
-  u=t-22;im=bg((0,0,0));q=out(u/.7);text('Apex',470+48*(1-q),373,gold,idx=3,tr=-22,a=out(u/.2));text('Dashboard for iPhone',752,52,tr=0,idx=10,a=out((u-.32)/.5))
+  u=t-22;im=bg((0,0,0));q=out(u/.7);text('Binna',470+48*(1-q),373,gold,idx=3,tr=-22,a=out(u/.2));text('Dashboard for iPhone',752,52,tr=0,idx=10,a=out((u-.32)/.5))
  if t<22 and not 6<=t<8 and not 12<=t<13:text('DEMO',1032,17,(185,184,183),x=101,tr=4)
  return im
