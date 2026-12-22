@@ -1,10 +1,10 @@
-# Apex — Tesla Dashboard for iPhone
+# Binna — Tesla Dashboard for iPhone
 
-A native landscape iPhone dashboard with 13 instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Apex is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
+A native landscape iPhone dashboard with 13 instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
 
-![Apex feature poster: dashboard styles, speed sources, and the dashboard gallery](Launch/Film/Apex-Bento-4K.png)
+<img src="Apex/Assets.xcassets/AppIcon.appiconset/Binna.png" width="128" alt="Binna — white owl wearing goggles">
 
-**[Watch the 30-second Apex launch MV](Launch/Film/Apex-Launch-v3.mp4)** · [Open the 4K poster](Launch/Film/Apex-Bento-4K.png) · [Media credits and rebuild instructions](Launch/Film/README.md)
+[Launch media archive (original Apex branding) and rebuild instructions](Launch/Film/README.md)
 
 The film and poster use simulated readings. Slipstream is an illustration, not live lanes, navigation, or a safety system. Horizon is a landscape.
 
@@ -14,19 +14,19 @@ The film and poster use simulated readings. Slipstream is an illustration, not l
 2. On the waiting screen, open **Settings** to configure Tesla Bluetooth, or tap **Use GPS** and allow location access. Neither source shows a number until it has a fresh, valid speed reading.
 3. Tap **Try Demo** while parked to preview the dashboards. The screen labels simulated speed throughout. Demo never changes the selected live source. Tap **Exit Demo** to return; a fresh live reading, backgrounding, or Open Dashboard also ends Demo.
 
-Apex restores the last dashboard when live speed is available. If the signal drops during a live session, the selected dashboard stays in place with two dashes, no speed unit, and a quiet status. Live readings resume automatically when the signal returns. A real zero remains a number; missing speed is never displayed as zero or replaced by simulation.
+Binna restores the last dashboard when live speed is available. If the signal drops during a live session, the selected dashboard stays in place with two dashes, no speed unit, and a quiet status. Live readings resume automatically when the signal returns. A real zero remains a number; missing speed is never displayed as zero or replaced by simulation.
 
 Swipe horizontally to switch one dashboard at a time. Tap a dashboard to reveal controls, or touch and hold to open the gallery. Swipe vertically in Bento for widgets or in Slipstream for vehicle artwork. When motion is detected, the gallery, settings, and vertical browsing are disabled. A dropout does not unlock them; sustained valid zero is required, and if Tesla reported an engaged gear it must report Park. Configuration is available offline on a cold start; set up only while parked. **Drivers: change dashboards only while parked. Always use the vehicle speedometer.**
 
 ## Experimental Tesla Bluetooth
 
-While parked, find your VIN under **Controls → Software**, enter it under **Settings → Speed source → Tesla**, and choose **Pair a new driver key** only if you do not already have one. Approve the request on the vehicle touchscreen with your physical key card, then tap **Connect**. Apex stores the VIN in local preferences and the key in the device Keychain. They are not sent to an Apex server.
+While parked, find your VIN under **Controls → Software**, enter it under **Settings → Speed source → Tesla**, and choose **Pair a new driver key** only if you do not already have one. Approve the request on the vehicle touchscreen with your physical key card, then tap **Connect**. Binna stores the VIN in local preferences and the key in the device Keychain. They are not sent to an Binna server.
 
-Pairing grants a **driver key**, not read-only access. Apex requests drive data and does not send driving controls. Disconnecting in Apex does not revoke the key; remove it under **Controls → Locks** on the vehicle touchscreen to revoke access. Use **Connect with existing key** to resume after intentionally disconnecting. Updating over the same bundle ID and signing team keeps app preferences and the existing key.
+Pairing grants a **driver key**, not read-only access. Binna requests drive data and does not send driving controls. Disconnecting in Binna does not revoke the key; remove it under **Controls → Locks** on the vehicle touchscreen to revoke access. Use **Connect with existing key** to resume after intentionally disconnecting. Updating over the same bundle ID and signing team keeps app preferences and the existing key.
 
 ## Shortcuts
 
-In Shortcuts, create a personal automation triggered by connecting to the car’s audio Bluetooth, then add **Apex → Open Dashboard**. An NFC tag on the mount is another option. Unlock the phone before connecting. The shortcut keeps the selected dashboard and live source. Live Activities and lock-screen support are deferred.
+In Shortcuts, create a personal automation triggered by connecting to the car’s audio Bluetooth, then add **Binna → Open Dashboard**. An NFC tag on the mount is another option. Unlock the phone before connecting. The shortcut keeps the selected dashboard and live source. Live Activities and lock-screen support are deferred.
 
 ## Development
 

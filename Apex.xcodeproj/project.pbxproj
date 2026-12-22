@@ -123,6 +123,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Binna;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect to your Tesla to display vehicle speed.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Use GPS for speed and road direction while your dashboard is visible.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -141,6 +142,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Binna;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect to your Tesla to display vehicle speed.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Use GPS for speed and road direction while your dashboard is visible.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

@@ -60,9 +60,9 @@
 "Vehicle privacy" = "车辆与隐私";
 "Driver key" = "驾驶钥匙";
 "On this iPhone" = "保存在本机";
-"Pairing adds a driver key, not a read-only key. Apex uses it to read driving data over Bluetooth." = "配对会添加驾驶钥匙，并非只读钥匙。Apex 使用它通过蓝牙读取行驶数据。";
+"Pairing adds a driver key, not a read-only key. Binna uses it to read driving data over Bluetooth." = "配对会添加驾驶钥匙，并非只读钥匙。Binna 使用它通过蓝牙读取行驶数据。";
 "Remove the key from Controls → Locks on the vehicle touchscreen to revoke it. Disconnecting here does not revoke it." = "如需撤销权限，请在车机的「控制 → 车锁」中移除此钥匙。在这里断开连接不会撤销钥匙。";
-"The VIN is saved in local settings and the private key in the device Keychain. Apex does not send either to a server." = "车架号保存在本机设置，私钥保存在设备钥匙串。Apex 不会将两者发送到服务器。";
+"The VIN is saved in local settings and the private key in the device Keychain. Binna does not send either to a server." = "车架号保存在本机设置，私钥保存在设备钥匙串。Binna 不会将两者发送到服务器。";
 "Use GPS for speed without a VIN or vehicle key." = "使用 GPS 测速，无需车架号或配对钥匙。";
 "This adds a driver key, not read-only access. While parked, approve on the vehicle touchscreen with your physical key card." = "这会添加驾驶钥匙，并非只读授权。请停好车，再使用实体钥匙卡在车机上确认。";
 "Waiting for your car" = "等待车辆连接";
@@ -73,7 +73,7 @@
 "Exit Demo" = "退出模拟";
 "Use GPS" = "GPS 测速";
 "Open iPhone Settings" = "打开 iPhone 设置";
-"Apex needs a reliable location fix to show speed." = "获取可靠的定位后，即可显示车速。";
+"Binna needs a reliable location fix to show speed." = "获取可靠的定位后，即可显示车速。";
 "Set up Tesla Bluetooth in Settings." = "请在设置中配置特斯拉蓝牙。";
 "Connect from Settings to resume Tesla Bluetooth." = "请在设置中恢复特斯拉蓝牙连接。";
 "The dashboard opens when live speed is available." = "获取实时车速后，将自动打开上次使用的仪表。";
@@ -108,7 +108,7 @@
 "Stratos HF · James Slater" = "Stratos HF · James Slater";
 "Rotate vehicle" = "旋转车辆";
 "Yellow 911 study · WillItBlender" = "黄色 911 习作 · WillItBlender";
-"CC0 1.0 · Repainted, debadged and rendered for Apex." = "CC0 1.0 · 为 Apex 重新上色、去标并渲染。";
+"CC0 1.0 · Repainted, debadged and rendered for Binna." = "CC0 1.0 · 为 Binna 重新上色、去标并渲染。";
 
 "Body paint" = "车漆";
 "Graphite" = "石墨黑";

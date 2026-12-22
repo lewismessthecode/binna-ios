@@ -18,7 +18,7 @@ struct DashShortcuts: AppShortcutsProvider {
       shortTitle: "Open Dashboard", systemImageName: "speedometer")
   }
 }
-@main struct ApexApp: App {
+@main struct BinnaApp: App {
   var body: some Scene { WindowGroup { Dashboard().preferredColorScheme(.dark) } }
 }
 /// A single crisp detent for an intentional UI action; never driven by telemetry.
@@ -282,11 +282,11 @@ struct Dashboard: View {
               NavigationLink {
                 List {
                   Section("Driver key") {
-                    Text("Pairing adds a driver key, not a read-only key. Apex uses it to read driving data over Bluetooth.")
+                    Text("Pairing adds a driver key, not a read-only key. Binna uses it to read driving data over Bluetooth.")
                     Text("Remove the key from Controls → Locks on the vehicle touchscreen to revoke it. Disconnecting here does not revoke it.")
                   }
                   Section("On this iPhone") {
-                    Text("The VIN is saved in local settings and the private key in the device Keychain. Apex does not send either to a server.")
+                    Text("The VIN is saved in local settings and the private key in the device Keychain. Binna does not send either to a server.")
                     Text("Use GPS for speed without a VIN or vehicle key.")
                   }
                 }.navigationTitle("Vehicle privacy")
@@ -299,7 +299,7 @@ struct Dashboard: View {
               Link("2021 Model Y · 763468712", destination: URL(string: "https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970")!)
               Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
               Link("Yellow 911 study · WillItBlender", destination: URL(string: "https://willitblender.dev/assets/631920c3-eed7-415e-a7b6-c936a14dd682")!)
-              Text("CC0 1.0 · Repainted, debadged and rendered for Apex.").font(.footnote)
+              Text("CC0 1.0 · Repainted, debadged and rendered for Binna.").font(.footnote)
               Link("1975 911 Turbo · Karol Miklas", destination: URL(string: "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e")!)
               Text("CC BY 4.0 · Repainted and rendered for Slipstream.").font(.footnote)
               Link("Countach LP500S · SDC Performance, wheels by Lexyc16", destination: URL(string: "https://sketchfab.com/3d-models/lamborghini-countach-lp500s-special-500k-views-32e9ee8d129e4c2992e1753b4fc3094c")!)
@@ -557,11 +557,11 @@ private struct StartGuide: View {
       Section {
         Label(zh ? "在「快捷指令」的「自动化」中点 +，选择蓝牙。" : "In Shortcuts, open Automation, tap + and choose Bluetooth.",systemImage:"1.circle.fill")
         Label(zh ? "选车内音响的蓝牙设备，设置为连接时立即运行。" : "Select your car audio device. Choose Is Connected and Run Immediately.",systemImage:"2.circle.fill")
-        Label(zh ? "新建空白自动化，搜索 Apex，添加 Open Dashboard 并保存。" : "Create a blank automation. Search for Apex, add Open Dashboard and save.",systemImage:"3.circle.fill")
+        Label(zh ? "新建空白自动化，搜索 Binna，添加 Open Dashboard 并保存。" : "Create a blank automation. Search for Binna, add Open Dashboard and save.",systemImage:"3.circle.fill")
         Label(zh ? "也可选择 NFC → 扫描空白标签，命名后添加同一操作。先靠近手机顶部测试，再贴到支架上沿。" : "Alternatively choose NFC, scan a blank tag, name it and add the same action. Test near the top of the phone before sticking it to the mount.",systemImage:"wave.3.right.circle.fill")
         ShortcutsLink()
       } footer: {
-        Text(zh ? "解锁后再连接。仪表会沿用上次的样式和实时速度来源。" : "Unlock before connecting. Apex keeps the last dashboard and live speed source.")
+        Text(zh ? "解锁后再连接。仪表会沿用上次的样式和实时速度来源。" : "Unlock before connecting. Binna keeps the last dashboard and live speed source.")
       }
       Section(zh ? "放上支架时启动" : "Start on the mount") {
         Text(zh ? "也可以在支架贴 NFC 标签，用扫描标签替代蓝牙触发。若改用充电器触发，在家充电也会启动。" : "Scan an NFC tag on your mount instead of using Bluetooth. A charger trigger also runs when you charge at home.")

@@ -1,8 +1,8 @@
-# Apex — project instructions
+# Binna — project instructions
 
 ## Scope and repository
 
-- Apex is a native SwiftUI landscape iPhone dashboard, optimized for Tesla Model 3/Y, with GPS available without Tesla pairing. Prioritize the unlocked foreground experience. Keep the current Apex name and icon unless explicitly asked to change them. Live Activities and lock-screen support are deferred; do not add Driving Focus automation. The existing Open Dashboard shortcut and launch guide are separate from Focus.
+- Apex is a native SwiftUI landscape iPhone dashboard, optimized for Tesla Model 3/Y, with GPS available without Tesla pairing. Prioritize the unlocked foreground experience. Keep the current Binna name and icon unless explicitly asked to change them. Live Activities and lock-screen support are deferred; do not add Driving Focus automation. The existing Open Dashboard shortcut and launch guide are separate from Focus.
 - The canonical remote is the **private** `lewismessthecode/apex-ios` repository. Use `apex-ios` as the sole integration checkout. Archived `tesla-board` copies are reference only. Before editing, check `git rev-parse --show-toplevel`, `git remote -v`, `git status -sb` and `git worktree list`. Stop if the checkout belongs to the portfolio.
 - Each parallel session must use a separate branch and linked worktree. From the integration checkout use `git worktree add -b codex/<task> ../apex-ios-worktrees/<task> main`. Keep launch and app changes in separate commits. Review outstanding branches and verify the merged tree before tagging a checkpoint. Retire only clean, merged worktrees and branches.
 - Keep changed vehicle renders and their reproducible source together. `Preview/StandBy` and `Preview/Studio` are launch production inputs; keep transient QA output outside the repository. Leave unrelated launch-media work, captures, build products, simulator ZIPs and local Xcode settings out of app fixes. Never commit VINs, device identifiers, signing material, driver keys, or private chat excerpts.

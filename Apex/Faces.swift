@@ -135,7 +135,7 @@ struct Foundry: View {
   }
 }
 
-/// Apex's chamfered, tabular numerals. Continuous strokes keep counters open at gallery scale.
+/// Binna's chamfered, tabular numerals. Continuous strokes keep counters open at gallery scale.
 private struct FoundryNumerals: View {
   let value: String
   private static let glyphs: [Character: [[Double]]] = [
