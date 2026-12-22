@@ -127,83 +127,35 @@ struct Twins: View {
 }
 
 enum GarageCar: String, CaseIterable {
-  case sedan = "Model3", yellow911 = "Yellow911", crossover = "ModelY", pickup = "CyberTruck"
-  case bike = "Moto", classic = "Speedster"
-  case grandPrix = "GrandPrix", turbo = "Classic930"
-  case countach = "Countach", trueno = "Trueno", stratos = "Stratos"
+  case sedan = "Model3", pickup = "CyberTruck", turbo = "Classic930"
+  case countach = "Countach", trueno = "Trueno"
 
   var name: String {
     switch self {
     case .sedan: "Tesla Model 3"
-    case .crossover: "Tesla Model Y"
     case .pickup: "Cybertruck"
-    case .bike: "Moto"
-    case .classic: "Speedster"
-    case .grandPrix: "Grand Prix F1"
     case .turbo: "911 Turbo (930)"
     case .trueno: "Toyota AE86 Trueno"
     case .countach: "Countach LP500S"
-    case .stratos: "Stratos HF"
-    case .yellow911: "911 GT3 RS (992)"
     }
   }
 
-  var sceneName: String? {
+  var sceneName: String {
     switch self {
     case .sedan: "RoadModel3"
     case .pickup: "RoadTruck"
     case .trueno: "RoadTrueno"
     case .countach: "RoadCountach"
     case .turbo: "Road930"
-    default: nil
-    }
-  }
-
-  var roadAsset: String { self == .pickup ? "CyberTruckRear" : rawValue }
-  var roadWidth: CGFloat {
-    switch self {
-    case .pickup: 138
-    case .grandPrix: 148
-    case .bike: 91
-    case .countach: 139
-    case .stratos: 121
-    default: 130
     }
   }
 }
 struct Lane: View {
   @AppStorage("garageCar") private var model = GarageCar.sedan
-  @Environment(\.accessibilityReduceMotion) private var reduced
   let p: Panel
   var body: some View {
     ZStack {
-      if model.sceneName != nil {
-        SlipstreamOrbit(panel: p, car: model).position(x: 623, y: 200)
-      } else {
-        FlowLane(speed: !reduced && p.distance < 0 ? (p.sample.mph ?? 0) : 0)
-          .saturation(p.sample.mph == nil ? 0 : 1)
-          .opacity(p.sample.mph == nil ? 0.28 : 1)
-          .frame(width: 355, height: 400).position(x: 623, y: 200)
-        // Keep the rear contact shadow attached to the vehicle across the change transition.
-        ZStack(alignment: .bottom) {
-          if model == .grandPrix {
-            // Two contact patches under the rear tires, not one floating oval.
-            HStack(spacing: 72) {
-              ForEach(0..<2) { _ in
-                Ellipse().fill(.black.opacity(0.62)).frame(width: 35, height: 8)
-              }
-            }.blur(radius: 2.5).offset(y: -11)
-          } else {
-            Ellipse().fill(.black.opacity(0.72))
-              .frame(width: model == .bike ? 43 : model.roadWidth * 0.85, height: 13)
-              .blur(radius: 5).offset(y: 2)
-          }
-          Image(model.roadAsset).resizable().scaledToFit()
-            .frame(width: model.roadWidth, height: 158, alignment: .bottom)
-        }.padding(.bottom, 20).frame(width: 180, height: 204, alignment: .bottom).id(model)
-          .transition(.opacity)
-          .position(x: 623, y: 204).accessibilityHidden(true)
-      }
+      SlipstreamOrbit(panel: p, car: model).position(x: 623, y: 200)
       Text(p.speed).font(.system(size: 174, weight: .bold, design: .rounded)).monospacedDigit()
         .tracking(-6).lineLimit(1).minimumScaleFactor(0.5)
         .frame(width: 310).speedAvailability(p, width: 96, height: 8).position(x: 244, y: 177)
@@ -251,82 +203,6 @@ struct Ribbon: View {
             color: g == p.sample.gear ? pearl : .clear, radius: 7)
         }
       }.position(x: 450, y: 347)
-    }
-  }
-}
-
-// Local coordinates follow the 521 × 588 reference, normalized to a 400 pt face.
-private struct RainbowTrack: View {
-  let distance, yaw, pitch: Double
-  var body: some View {
-    Canvas { context, _ in
-      let x = 177.5
-      let c = cos(yaw), s = sin(yaw)
-      let depth = hypot(s, pitch * c)
-      let dx = -s / depth, dy = pitch * c / depth
-      let reach = 400 * abs(s)
-      func point(_ across: Double, _ along: Double) -> CGPoint {
-        CGPoint(x: x + across * c + along * dx, y: 240 + across * pitch * s + along * dy)
-      }
-      func strip(_ left: Double, _ right: Double, _ nearRight: Double, _ nearLeft: Double) -> Path {
-        var path = Path()
-        let spread = abs(c) * 96 / (376 + 2 * reach)
-        let far = -228 - reach, near = 148 + reach
-        func corner(_ a: Double, _ b: Double, _ t: Double) -> CGPoint {
-          let width = max(12, 28 + 228 * 96.0 / 376 + t * spread)
-          let f = min(1, max(0, (t + 228) / 376))
-          return point(width * (a / 28 * (1 - f) + b / 124 * f), t)
-        }
-        path.move(to: corner(left, nearLeft, far))
-        path.addLine(to: corner(right, nearRight, far))
-        path.addLine(to: corner(right, nearRight, near))
-        path.addLine(to: corner(left, nearLeft, near))
-        path.closeSubpath()
-        return path
-      }
-      let road = strip(-28, 28, 124, -124)
-      let colors: [Color] = [.cyan, .green, .yellow, .red, Color(red:1,green:0,blue:0.51),Color(red:0.91,green:0,blue:1)]
-      // Repeat a closed spectrum along the road, leaving the lane edges fixed.
-      let phase = (distance * 0.19).truncatingRemainder(dividingBy: 1)
-      let palette = colors + [.blue, .cyan]
-      let spectrum = Gradient(colors:palette + palette.dropFirst() + palette.dropFirst() + palette.dropFirst())
-      let start = -228 + (phase - 2) * 376
-      let paint = GraphicsContext.Shading.linearGradient(spectrum, startPoint:point(0, start), endPoint:point(0, start + 1504))
-      context.drawLayer { glow in
-        glow.addFilter(.blur(radius:18)); glow.opacity = 0.82
-        glow.fill(road,with:paint)
-      }
-      context.fill(road,with:paint)
-
-      for side in [-1.0,1.0] {
-        let edge = strip(side * 28, side * 30, side * 131, side * 119)
-        context.fill(edge,with:.linearGradient(Gradient(colors:[.cyan,Color(red:0.1,green:0.45,blue:1),.blue]),startPoint:point(0, -240),endPoint:point(0, 148)))
-        var reflection = context
-        reflection.opacity = 0.25
-        reflection.translateBy(x:side*17*dy,y:-side*17*dx)
-        reflection.addFilter(.blur(radius:2))
-        reflection.fill(edge,with:paint)
-      }
-    }.mask(LinearGradient(colors: [.clear, .black, .black, .black, .black, .black, .clear], startPoint: .leading, endPoint: .trailing))
-    .mask(LinearGradient(stops:[.init(color:.clear,location:0),.init(color:.black,location:0.15),.init(color:.black,location:0.89),.init(color:.clear,location:0.98)],startPoint:.top,endPoint:.bottom))
-    .accessibilityHidden(true)
-  }
-}
-
-struct FlowLane: View {
-  let speed: Double
-  var yaw = 0.0
-  var pitch = 0.35
-  @State private var origin = ProcessInfo.processInfo.systemUptime
-  @State private var offset = 0.0
-  private func rate(_ mph: Double) -> Double { min(3.5, mph / 24) }
-  var body: some View {
-    TimelineView(.animation(minimumInterval: 1.0/20, paused: speed <= 0)) { _ in
-      RainbowTrack(distance: offset + max(0, ProcessInfo.processInfo.systemUptime - origin) * rate(speed), yaw: yaw, pitch: pitch)
-    }.onChange(of: speed) { old, _ in
-      let now = ProcessInfo.processInfo.systemUptime
-      offset += max(0, now - origin) * rate(old)
-      origin = now
     }
   }
 }
