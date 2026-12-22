@@ -121,7 +121,8 @@ private struct RoadScene: UIViewRepresentable {
     var speed: Float = 0
     var selected: GarageCar?
     var body: Entity?
-    var load: AnyCancellable?
+    var loads: [GarageCar: AnyCancellable] = [:]
+    var contact: ModelEntity?
     var subscription: (any Combine.Cancellable)?
 
     var wheels: [(Entity, simd_quatf, Float)] = []
@@ -161,6 +162,7 @@ private struct RoadScene: UIViewRepresentable {
         return (axle, axle.orientation, max(0.2, radius))
       }
       root.addChild(model)
+      contact?.isEnabled = true
       body?.removeFromParent()
       body = model
     }
@@ -173,20 +175,34 @@ private struct RoadScene: UIViewRepresentable {
         return
       }
       selected = car
-      load?.cancel()
+
       if let model = cached[car] {
         if model !== body { show(model) }
-        return
-      }
-      load = Entity.loadAsync(named: car.sceneName ?? "Road930")
-        .sink { completion in
+        warmNeighbors(of: car)
+      } else { load(car) }
+    }
+
+    func warmNeighbors(of car: GarageCar) {
+      let cars = GarageCar.allCases
+      guard let i = cars.firstIndex(of: car) else { return }
+      for offset in [1, cars.count - 1] { load(cars[(i + offset) % cars.count]) }
+    }
+
+    func load(_ car: GarageCar) {
+      guard cached[car] == nil, loads[car] == nil else { return }
+      loads[car] = Entity.loadAsync(named: car.sceneName)
+        .sink { [weak self] completion in
+          self?.loads[car] = nil
           if case .failure(let error) = completion { print("Slipstream: \(error)") }
         } receiveValue: { [weak self] model in
-          guard let self, selected == car else { return }
+          guard let self else { return }
           let bounds = model.visualBounds(relativeTo: nil)
           model.position = [-bounds.center.x, -bounds.min.y, -bounds.center.z]
           cached[car] = model
-          show(model)
+          if selected == car {
+            show(model)
+            warmNeighbors(of: car)
+          }
         }
     }
 
@@ -250,6 +266,8 @@ private struct RoadScene: UIViewRepresentable {
         mat.blending = .transparent(opacity: 0.84)
         let contact = ModelEntity(mesh: .generatePlane(width: 2.6, depth: 5.2), materials: [mat])
         contact.position.y = 0.006
+        self.contact = contact
+        contact.isEnabled = false
         root.addChild(contact)
       }
       subscription = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in

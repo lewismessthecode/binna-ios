@@ -124,6 +124,9 @@ for obj in scene.objects:
     if obj.type != 'MESH' or not obj.active_material:
         continue
     name = obj.active_material.name
+    if slug == 'Model3':
+        if 'platnomor' in obj.name.lower() or name.startswith('platnomor'):
+            obj.hide_render = True
     if slug == 'Trueno' and name.startswith(('Interior', 'Steering', 'Seatbelt', 'LicensePlate')):
         obj.hide_render = True
     if slug == 'Truck' and name == 'TeslaBlack' and len(obj.data.vertices)>10000:
@@ -162,13 +165,28 @@ for part in list(scene.objects):
     mat = part.active_material
     if not mat: continue
     name = mat.name
+    if slug == 'Model3' and name in ('breaklight_l', 'right_rear_light', 'tembus_red.0'):
+        # A single source material covers lenses at both ends of the car.
+        clear = mat.copy()
+        clear.name = 'FrontLens_' + name
+        clear.node_tree.nodes.clear()
+        lens = clear.node_tree.nodes.new('ShaderNodeBsdfPrincipled')
+        lens.inputs['Base Color'].default_value = (0.34, 0.42, 0.52, 1)
+        lens.inputs['Metallic'].default_value = 0.55
+        lens.inputs['Roughness'].default_value = 0.16
+        clear.node_tree.links.new(lens.outputs[0], clear.node_tree.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+        part.data.materials.append(clear)
+        for face in part.data.polygons:
+            if face.center.y > 0:
+                face.material_index = len(part.data.materials) - 1
+        print('Lens', name, sum(f.material_index > 0 for f in part.data.polygons))
     if slug in ('Model3', 'Truck', 'Trueno'):
         key = name.lower()
         color, metal, rough = (0.017, 0.019, 0.024), 0.18, 0.43
         if key.startswith(('wheels.6','wheels.2','rimmaterial','brake_disc','aluminium','mirror')):
             color, metal, rough = (0.26,0.28,0.32), 0.8, 0.24
         elif 'rear_light' in key or 'rearlight' in key or 'breaklight' in key or key in ('tembus_red.0','tailightframe','lampcovers'):
-            color, metal, rough = (0.58,0.004,0.008), 0.12, 0.18
+            color, metal, rough = ((0.17,0.006,0.012) if slug == 'Model3' else (0.58,0.004,0.008)), 0.12, 0.24
         elif 'frontlight' in key or 'headlight' in key:
             color = (0.75,0.85,0.98)
         elif 'truckwheel' in key or key in ('tirematerial','wheels.3'):
@@ -220,6 +238,19 @@ for prefix in ('AxleFront','AxleRear'):
     if len(wheels)>1: b.ops.object.join()
     axle = b.context.object
     axle.name = prefix
+    if slug == '930' and prefix == 'AxleFront':
+        import numpy as np
+        # The source wheels are steered. Align the tire's shortest principal axis with X.
+        for sign in (-1, 1):
+            side = [v for v in axle.data.vertices if v.co.x * sign > 0]
+            pts = np.array([tuple(v.co) for v in side])
+            normal = np.linalg.eigh(np.cov(pts.T))[1][:,0]
+            rotation = Vector(normal).rotation_difference(Vector((1 if normal[0]>0 else -1,0,0)))
+            aligned = np.array([tuple(rotation @ v.co) for v in side])
+            center = (aligned.min(axis=0)+aligned.max(axis=0))/2
+            for v, point in zip(side, aligned):
+                v.co = point - center + np.array([sign*0.765,1.259,0.3224])
+        axle.data.update()
     b.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
     print(prefix, axle.location, axle.dimensions)
     axle.select_set(False)
@@ -249,12 +280,6 @@ def box(name, pos, size, material, bevel=0.003):
     b.ops.object.modifier_apply(modifier=edge.name)
     return obj
 
-
-if slug == 'Model3':
-    ink = finish('Ink', (0.004, 0.008, 0.017))
-    porcelain = finish('Porcelain', (0.91, 0.93, 0.96), 0.06)
-    box('Plate frame', (0,-2.151,0.704), (0.522,0.023,0.156), ink, 0.01)
-    box('Plate', (0,-2.164,0.704), (0.49,0.007,0.13), porcelain)
 
 if slug == 'Truck':
     alloy = finish('Machined alloy', (0.32,0.35,0.39), 0.82, 0.24)
@@ -286,6 +311,22 @@ if slug == 'Trueno':
             part.data.color_attributes.remove(layer)
         if part.name.startswith('Enamel'):
             part.active_material = finish('Ivory', (0.9,0.91,0.87), 0.15, 0.23)
+    # Project the right-door lettering directly onto the original body panels.
+    font = next(Path('/System/Library/Fonts').glob('*W6.ttc'))
+    b.ops.object.text_add()
+    label = b.context.object
+    label.data.font = b.data.fonts.load(str(font))
+    label.data.body = '藤原とうふ店（自家用）'
+    label.data.align_x = label.data.align_y = 'CENTER'
+    label.data.size = 0.106
+    label.data.materials.append(finish('DoorInk', (0.004,0.004,0.005),0.01,0.6))
+    b.ops.object.convert(target='MESH')
+    body_panel = scene.objects['Enamel_Primary']
+    for vert in label.data.vertices:
+        y,z = vert.co.x+0.075,vert.co.y+0.672
+        hit,pt,_,_ = body_panel.ray_cast(Vector((2,y,z)),Vector((-1,0,0)))
+        vert.co = (pt.x+0.003 if hit else 0.854,y,z)
+    label.data.update()
     lamp = finish('Ruby', (0.63,0.004,0.003), 0.08, 0.18)
     for sign in (-1,1):
         box('Rear lamp', (sign*0.525,-2.133,0.71), (0.42,0.012,0.078), lamp)

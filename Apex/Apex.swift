@@ -244,9 +244,7 @@ struct Dashboard: View {
                 })) {
                   ForEach(GarageCar.allCases, id: \.self) { Text($0.name).tag($0) }
                 }.pickerStyle(.menu).disabled(!canEdit)
-                if model.sceneName != nil {
-                  PaintPicker(car: model).id(model).disabled(!canEdit)
-                }
+                PaintPicker(car: model).id(model).disabled(!canEdit)
               }
               Picker("Speed", selection: $metric) {
                 Text("km/h").tag(true)
@@ -376,7 +374,7 @@ struct Dashboard: View {
   }
 
   private var orbitCar: GarageCar? {
-    guard canEdit, face.rawValue == "Slipstream", model.sceneName != nil else { return nil }
+    guard canEdit, face.rawValue == "Slipstream" else { return nil }
     let now = ProcessInfo.processInfo.systemUptime
     return car.session.screen(at: now) == .demo || car.session.reading(at: now).mph == 0 ? model : nil
   }
@@ -489,11 +487,13 @@ struct Dashboard: View {
         .onChanged { value in
           guard phase == .active else { return }
           let dx = value.translation.width, dy = value.translation.height
+          let onCar = carRegion.contains(value.startLocation) && orbitCar != nil
           if dragRoute == nil {
-            if abs(dy) > abs(dx) * 1.2 {
+            if onCar && max(abs(dx), abs(dy)) < 18 { return }
+            if abs(dy) > abs(dx) * (onCar ? 0.92 : 1.2) {
               dragRoute = .vertical
             } else if abs(dx) > abs(dy) * 1.2 {
-              if carRegion.contains(value.startLocation), orbitCar != nil {
+              if onCar {
                 returnTask?.cancel()
                 returnTask = nil
                 dragRoute = .orbit(start: angle, elevation: elevation)
@@ -512,6 +512,10 @@ struct Dashboard: View {
           defer { dragRoute = nil }
           guard phase == .active else { return }
           let dx = value.translation.width, dy = value.translation.height
+          if face.rawValue == "Slipstream", abs(dy) >= 30, abs(dy) > abs(dx) * 1.4 {
+            if case .orbit = dragRoute { resetOrbit() }
+            if dragRoute != nil { dragRoute = .vertical }
+          }
           switch dragRoute {
           case .orbit:
             guard orbitCar != nil else { resetOrbit(); return }
@@ -526,9 +530,7 @@ struct Dashboard: View {
               controls = false
               let cars = GarageCar.allCases
               let index = cars.firstIndex(of: model) ?? 0
-              withAnimation(reduced ? nil : .snappy(duration: 0.32)) {
-                model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
-              }
+              model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
               haptics.detent()
             }
           case .dashboard:
