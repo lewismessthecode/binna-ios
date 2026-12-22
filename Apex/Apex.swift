@@ -89,6 +89,13 @@ struct Dashboard: View {
   }
   @State private var controls = false
   @AppStorage("garageCar") private var model = GarageCar.sedan
+  private enum DragRoute {
+    case dashboard, vertical, orbit(start: Double), cancelled
+  }
+  @State private var dragRoute: DragRoute?
+  @GestureState private var dragging = false
+  @State private var angle = 0.0
+  @State private var returnTask: Task<Void, Never>?
   @State private var haptics = DashboardHaptics()
   private var canEdit: Bool { phase == .active && !car.session.motionLocked }
   @State private var confirm = false
@@ -361,11 +368,49 @@ struct Dashboard: View {
     }
   }
 
+  private var orbitCar: GarageCar? {
+    guard canEdit, face.rawValue == "Slipstream", model == .turbo || model == .countach else { return nil }
+    let now = ProcessInfo.processInfo.systemUptime
+    return car.session.screen(at: now) == .demo || car.session.reading(at: now).mph == 0 ? model : nil
+  }
+
+  private func resetOrbit() {
+    returnTask?.cancel()
+    returnTask = nil
+    angle = 0
+    if case .orbit = dragRoute { dragRoute = .cancelled }
+  }
+
+  private func returnToRear() {
+    let start = angle.remainder(dividingBy: 360)
+    returnTask = Task { @MainActor in
+      do {
+        try await Task.sleep(for: .seconds(2))
+        if !reduced {
+          for frame in 1...40 {
+            try await Task.sleep(for: .milliseconds(16))
+            try Task.checkCancellation()
+            let t = Double(frame) / 40
+            angle = start * (1 - t * t * (3 - 2 * t))
+          }
+        }
+        try Task.checkCancellation()
+        angle = 0
+        returnTask = nil
+      } catch { return }
+    }
+  }
+
   private func instruments(_ screen: DriveSession.Screen, data: Sample) -> some View {
     let noData = screen == .waiting || screen == .interrupted
+    let panelScale = min(scale, 1 - abs(lift) / 200)
+    let carRegion = CGRect(x: 450 + (623 - 450 - 120) * panelScale,
+                           y: 200 + lift + (235 - 200 - 75) * panelScale,
+                           width: 240 * panelScale, height: 150 * panelScale)
     return ZStack {
       Panel(face: face, sample: data, metric: metric, distance: data.mph != nil && !reduced && !economical && !gallery && !settings && phase == .active && face.moving ? -1 : 0, demo: screen == .demo)
-        .scaleEffect(min(scale, 1 - abs(lift) / 200)).offset(y: lift)
+        .environment(\.slipstreamAngle, angle)
+        .scaleEffect(panelScale).offset(y: lift)
         .id(face).transition(.opacity)
       if indicator && dotCount > 0 && canEdit && !settings && !gallery {
         VStack(spacing: 9) {
@@ -416,43 +461,77 @@ struct Dashboard: View {
     .contentShape(Rectangle())
     .onTapGesture { if canEdit { controls.toggle(); hintID += 1 } }
     .onLongPressGesture { if !noData { openGallery() } }
+    .onChange(of: orbitCar) { resetOrbit() }
+    .onChange(of: screen) { resetOrbit() }
+    .onDisappear { resetOrbit() }
+    .onChange(of: dragging) {
+      if !dragging, dragRoute != nil {
+        if case .orbit = dragRoute { resetOrbit() }
+        dragRoute = nil
+      }
+    }
     .gesture(
-      DragGesture(minimumDistance: 30).onEnded { value in
-        guard phase == .active else { return }
-        let dx = value.translation.width, dy = value.translation.height
-        if abs(dy) > abs(dx) * 1.2 {
-          guard canEdit else { return }
-          if face.rawValue == "Bento" {
-            controls = false
-            withAnimation(reduced ? nil : .easeOut(duration: 0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
-            haptics.detent()
-          } else if face.rawValue == "Slipstream" {
-            controls = false
-            let cars = GarageCar.allCases
-            let index = cars.firstIndex(of: model) ?? 0
-            withAnimation(reduced ? nil : .snappy(duration: 0.32)) {
-              model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
+      DragGesture(minimumDistance: 12)
+        .updating($dragging) { _, active, _ in active = true }
+        .onChanged { value in
+          guard phase == .active else { return }
+          let dx = value.translation.width, dy = value.translation.height
+          if dragRoute == nil {
+            if abs(dy) > abs(dx) * 1.2 {
+              dragRoute = .vertical
+            } else if abs(dx) > abs(dy) * 1.2 {
+              if carRegion.contains(value.startLocation), orbitCar != nil {
+                returnTask?.cancel()
+                returnTask = nil
+                dragRoute = .orbit(start: angle)
+              } else {
+                dragRoute = .dashboard
+              }
             }
-            haptics.detent()
           }
-          return
+          if case let .orbit(start) = dragRoute {
+            guard orbitCar != nil else { resetOrbit(); return }
+            angle = start - Double(dx) / panelScale
+          }
         }
-        guard abs(dx) > abs(dy) * 1.2 else { return }
-        if face.rawValue == "Slipstream", (model == .turbo || model == .countach),
-           !car.session.motionLocked,
-           (car.session.screen(at: ProcessInfo.processInfo.systemUptime) == .demo
-             || car.session.reading(at: ProcessInfo.processInfo.systemUptime).mph == 0),
-           (443...803).contains(value.startLocation.x) { return }
-        controls = false
-        let items = Face.allCases
-        withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) {
-          face =
-            items[
-              ((items.firstIndex(of: face) ?? 0) + items.count
-                + (value.translation.width < 0 ? 1 : -1)) % items.count]
-        }
-        haptics.press()
-      })
+        .onEnded { value in
+          defer { dragRoute = nil }
+          guard phase == .active else { return }
+          let dx = value.translation.width, dy = value.translation.height
+          switch dragRoute {
+          case .orbit:
+            guard orbitCar != nil else { resetOrbit(); return }
+            returnToRear()
+          case .vertical:
+            guard canEdit, abs(dy) >= 30 else { return }
+            if face.rawValue == "Bento" {
+              controls = false
+              withAnimation(reduced ? nil : .easeOut(duration: 0.22)) { page = (dotIndex + (dy < 0 ? 1 : 2)) % 3 }
+              haptics.detent()
+            } else if face.rawValue == "Slipstream" {
+              controls = false
+              let cars = GarageCar.allCases
+              let index = cars.firstIndex(of: model) ?? 0
+              withAnimation(reduced ? nil : .snappy(duration: 0.32)) {
+                model = cars[(index + cars.count + (dy < 0 ? 1 : -1)) % cars.count]
+              }
+              haptics.detent()
+            }
+          case .dashboard:
+            guard abs(dx) >= 30 else { return }
+            controls = false
+            let items = Face.allCases
+            withAnimation(reduced ? nil : .easeInOut(duration: 0.28)) {
+              face =
+                items[
+                  ((items.firstIndex(of: face) ?? 0) + items.count
+                    + (dx < 0 ? 1 : -1)) % items.count]
+            }
+            haptics.press()
+          case .cancelled, nil:
+            break
+          }
+        })
   }
 
 }

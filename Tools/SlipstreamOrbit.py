@@ -1,11 +1,11 @@
-"""Build 72-view Slipstream car orbits and matching live-road projections.
+"""Build 72-view Slipstream car orbits and matching tire contact outlines.
 
 Run from the repository root with Blender 4.3+ and ImageMagick installed:
   blender --background --python Tools/SlipstreamOrbit.py -- 930 /path/to/930.glb
   blender --background --python Tools/SlipstreamOrbit.py -- Countach /path/to/countach.glb
 
-The cars remain transparent 2x sprites. Each angle gets camera-matched road
-coordinates so SwiftUI can rotate the live rainbow with the vehicle.
+The cars remain transparent 2x sprites. Each angle gets a measured ground
+contact outline so SwiftUI can rotate the live rainbow with the vehicle.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import bpy as b
-from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 FRAME_COUNT = 72
@@ -40,8 +39,6 @@ class Vehicle:
     camera_distance: float = 8.5
     camera_height: float = 2.1
     target_height: float = 0.75
-    road_near: float = 3.2
-    road_far: float = -3.2
 
 
 VEHICLES = {
@@ -59,11 +56,9 @@ VEHICLES = {
         paint_color=(0.92, 0.012, 0.31, 1),
         default_index=0,
         normalize_length=4.5,
-        camera_distance=9.5,
-        camera_height=1.35,
+        camera_distance=12.5,
+        camera_height=2.25,
         target_height=0.8,
-        road_near=5.0,
-        road_far=-3.2,
     ),
 }
 
@@ -185,16 +180,17 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
 scene.render.film_transparent = True
 
-road_half_width = 1.55 * unit
-road_near_y = vehicle.road_near * unit
-road_far_y = vehicle.road_far * unit
-road_z = low.z + 0.016 * unit
-road_corners = {
-    "nearLeft": Vector((-road_half_width, road_near_y, road_z)),
-    "nearRight": Vector((road_half_width, road_near_y, road_z)),
-    "farRight": Vector((road_half_width, road_far_y, road_z)),
-    "farLeft": Vector((-road_half_width, road_far_y, road_z)),
-}
+def footprint(path):
+    alpha = subprocess.check_output(['magick', str(path), '-alpha', 'extract', '-depth', '8', 'gray:-'])
+    width = WIDTH * PIXEL_SCALE
+    bottom = [max((y for y, a in enumerate(alpha[x::width]) if a > 127), default=0) for x in range(width)]
+    if bottom[0] or bottom[-1] or max(bottom) >= HEIGHT * PIXEL_SCALE - 1:
+        raise ValueError(f'Clipped car in {path}')
+    left = next(x for x, y in enumerate(bottom) if y)
+    right = max(x for x, y in enumerate(bottom) if y)
+    edge = [max(bottom[x:x+12]) for x in range(left, right+1, 12)]
+    return dict(left=left, right=right, edge=edge)
+
 
 frames = []
 with subprocess.Popen(["magick", "-version"], stdout=subprocess.DEVNULL) as probe:
@@ -238,14 +234,10 @@ for index in range(FRAME_COUNT):
         + "\n"
     )
 
-    projected = {}
-    for key, point in road_corners.items():
-        uv = world_to_camera_view(scene, camera, point)
-        projected[key] = [round(max(0.0, min(1.0, uv.x)), 6), round(max(0.0, min(1.0, 1 - uv.y)), 6)]
-    frames.append(projected)
+    frames.append(footprint(folder / f"{frame_name}.png"))
 
 manifest = Path(f"Apex/SlipstreamOrbit{vehicle.slug}.json")
 manifest.write_text(
     json.dumps({"defaultIndex": vehicle.default_index, "frames": frames}, indent=2) + "\n"
 )
-print(f"Rendered {FRAME_COUNT} frames to {ASSET_ROOT}; projection data: {manifest}")
+print(f"Rendered {FRAME_COUNT} frames to {ASSET_ROOT}; contact data: {manifest}")

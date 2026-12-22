@@ -245,18 +245,41 @@ struct Ribbon: View {
 
 // Local coordinates follow the 521 × 588 reference, normalized to a 400 pt face.
 private struct RainbowTrack: View {
-  let distance: Double
+  let distance, yaw, pitch: Double
   var body: some View {
     Canvas { context, _ in
       let x = 177.5
-      let road = polygon([x-28,12,x+28,12,x+124,388,x-124,388])
+      let c = cos(yaw), s = sin(yaw)
+      let depth = hypot(s, pitch * c)
+      let dx = -s / depth, dy = pitch * c / depth
+      let reach = 400 * abs(s)
+      func point(_ across: Double, _ along: Double) -> CGPoint {
+        CGPoint(x: x + across * c + along * dx, y: 240 + across * pitch * s + along * dy)
+      }
+      func strip(_ left: Double, _ right: Double, _ nearRight: Double, _ nearLeft: Double) -> Path {
+        var path = Path()
+        let spread = abs(c) * 96 / (376 + 2 * reach)
+        let far = -228 - reach, near = 148 + reach
+        func corner(_ a: Double, _ b: Double, _ t: Double) -> CGPoint {
+          let width = max(12, 28 + 228 * 96.0 / 376 + t * spread)
+          let f = min(1, max(0, (t + 228) / 376))
+          return point(width * (a / 28 * (1 - f) + b / 124 * f), t)
+        }
+        path.move(to: corner(left, nearLeft, far))
+        path.addLine(to: corner(right, nearRight, far))
+        path.addLine(to: corner(right, nearRight, near))
+        path.addLine(to: corner(left, nearLeft, near))
+        path.closeSubpath()
+        return path
+      }
+      let road = strip(-28, 28, 124, -124)
       let colors: [Color] = [.cyan, .green, .yellow, .red, Color(red:1,green:0,blue:0.51),Color(red:0.91,green:0,blue:1)]
       // Repeat a closed spectrum along the road, leaving the lane edges fixed.
       let phase = (distance * 0.19).truncatingRemainder(dividingBy: 1)
       let palette = colors + [.blue, .cyan]
-      let spectrum = Gradient(colors:palette + palette.dropFirst())
-      let start = 12 + (phase - 1) * 376
-      let paint = GraphicsContext.Shading.linearGradient(spectrum, startPoint:CGPoint(x:x,y:start), endPoint:CGPoint(x:x,y:start+752))
+      let spectrum = Gradient(colors:palette + palette.dropFirst() + palette.dropFirst() + palette.dropFirst())
+      let start = -228 + (phase - 2) * 376
+      let paint = GraphicsContext.Shading.linearGradient(spectrum, startPoint:point(0, start), endPoint:point(0, start + 1504))
       context.drawLayer { glow in
         glow.addFilter(.blur(radius:18)); glow.opacity = 0.82
         glow.fill(road,with:paint)
@@ -264,27 +287,30 @@ private struct RainbowTrack: View {
       context.fill(road,with:paint)
 
       for side in [-1.0,1.0] {
-        let edge = polygon([x+side*28,12,x+side*30,12,x+side*131,388,x+side*119,388])
-        context.fill(edge,with:.linearGradient(Gradient(colors:[.cyan,Color(red:0.1,green:0.45,blue:1),.blue]),startPoint:.zero,endPoint:CGPoint(x:0,y:388)))
+        let edge = strip(side * 28, side * 30, side * 131, side * 119)
+        context.fill(edge,with:.linearGradient(Gradient(colors:[.cyan,Color(red:0.1,green:0.45,blue:1),.blue]),startPoint:point(0, -240),endPoint:point(0, 148)))
         var reflection = context
         reflection.opacity = 0.25
-        reflection.translateBy(x:side*17,y:0)
+        reflection.translateBy(x:side*17*dy,y:-side*17*dx)
         reflection.addFilter(.blur(radius:2))
         reflection.fill(edge,with:paint)
       }
-    }.mask(LinearGradient(stops:[.init(color:.clear,location:0),.init(color:.black,location:0.15),.init(color:.black,location:0.89),.init(color:.clear,location:0.98)],startPoint:.top,endPoint:.bottom))
+    }.mask(LinearGradient(colors: [.clear, .black, .black, .black, .black, .black, .clear], startPoint: .leading, endPoint: .trailing))
+    .mask(LinearGradient(stops:[.init(color:.clear,location:0),.init(color:.black,location:0.15),.init(color:.black,location:0.89),.init(color:.clear,location:0.98)],startPoint:.top,endPoint:.bottom))
     .accessibilityHidden(true)
   }
 }
 
 struct FlowLane: View {
   let speed: Double
+  var yaw = 0.0
+  var pitch = 0.35
   @State private var origin = ProcessInfo.processInfo.systemUptime
   @State private var offset = 0.0
   private func rate(_ mph: Double) -> Double { min(3.5, mph / 24) }
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0/20, paused: speed <= 0)) { _ in
-      RainbowTrack(distance: offset + max(0, ProcessInfo.processInfo.systemUptime - origin) * rate(speed))
+      RainbowTrack(distance: offset + max(0, ProcessInfo.processInfo.systemUptime - origin) * rate(speed), yaw: yaw, pitch: pitch)
     }.onChange(of: speed) { old, _ in
       let now = ProcessInfo.processInfo.systemUptime
       offset += max(0, now - origin) * rate(old)
