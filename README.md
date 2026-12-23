@@ -1,8 +1,29 @@
-# Binna — Tesla Dashboard for iPhone
+<p align="center">
+  <img src="docs/images/binna-icon-rounded.png" width="120" alt="Binna app icon">
+</p>
 
-A native landscape iPhone dashboard with 10+ instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
+<h1 align="center">Binna</h1>
 
-Join the TestFlight and App Store waitlist: [https://binna-waitlist.apps.grok.bot](https://binna-waitlist.apps.grok.bot)
+<p align="center">Turn your iPhone into a Tesla dashboard.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/iOS-17%2B-000000?style=for-the-badge" alt="iOS 17+">
+  <img src="https://img.shields.io/badge/SwiftUI-F05138?style=for-the-badge&logo=swift&logoColor=white" alt="SwiftUI">
+  <img src="https://img.shields.io/badge/Tesla%20Model%203%20%2F%20Y-CC0000?style=for-the-badge" alt="Tesla Model 3 / Y">
+  <img src="https://img.shields.io/badge/10%2B-Dashboards-1F6FEB?style=for-the-badge" alt="10+ Dashboards">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License: MIT"></a>
+  <a href="https://binna-waitlist.apps.grok.bot"><img src="https://img.shields.io/badge/Join-Waitlist-111111?style=for-the-badge" alt="Join Waitlist"></a>
+</p>
+
+<p align="center">
+  <a href="https://binna-waitlist.apps.grok.bot">Waitlist</a>
+  ·
+  <a href="#getting-started">Getting Started</a>
+  ·
+  <a href="#experimental-tesla-bluetooth">Tesla Bluetooth</a>
+  ·
+  <a href="#development">Development</a>
+</p>
 
 <p align="center">
   <img src="docs/images/night-rainbow-6kmh.jpg" alt="Binna Slipstream at night, 6 km/h, mounted in a Tesla" width="920">
@@ -12,6 +33,8 @@ Join the TestFlight and App Store waitlist: [https://binna-waitlist.apps.grok.bo
   <img src="docs/images/night-rainbow-parked.jpg" alt="Binna Slipstream parked at night, 0 km/h" width="450">
   <img src="docs/images/night-standby-cards.jpg" alt="Binna standby cards at night, 0 km/h" width="450">
 </p>
+
+A native landscape iPhone dashboard with 10+ instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
 
 Real-car night photos. Slipstream is an illustration, not live lanes, navigation, or a safety system. Horizon is a landscape.
 
@@ -50,13 +73,7 @@ To rebuild the Slipstream Model Y and 911 Turbo sprites, get the corresponding G
 
 In Slipstream, swipe vertically while parked to change vehicles, or use the vehicle picker in Settings. Run `Tools/Yellow911.py /path/to/992.glb` with Blender Python to rebuild the yellow 911 rear sprite. The source GLB is linked in `ThirdPartyNotices.txt`.
 
-The `Preview/` captures are inputs to the [launch production scripts](Launch/Film/README.md), not a live gallery of the latest app. Keep ad hoc simulator captures outside the checkout.
-
-## Media
-
-[Launch media archive (original Apex branding) and rebuild instructions](Launch/Film/README.md)
-
-The film and poster use simulated readings.
+The `Preview/` captures are not a live gallery of the latest app. Keep ad hoc simulator captures outside the checkout.
 
 ## License
 
