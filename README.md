@@ -2,11 +2,18 @@
 
 A native landscape iPhone dashboard with 13 instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
 
-<img src="Binna/Assets.xcassets/AppIcon.appiconset/Binna.png" width="128" alt="Binna — white owl wearing goggles">
+Join the TestFlight and App Store waitlist: [https://binna-waitlist.apps.grok.bot](https://binna-waitlist.apps.grok.bot)
 
-[Launch media archive (original Apex branding) and rebuild instructions](Launch/Film/README.md)
+<p align="center">
+  <img src="docs/images/night-rainbow-6kmh.jpg" alt="Binna Slipstream at night, 6 km/h, mounted in a Tesla" width="920">
+</p>
 
-The film and poster use simulated readings. Slipstream is an illustration, not live lanes, navigation, or a safety system. Horizon is a landscape.
+<p align="center">
+  <img src="docs/images/night-rainbow-parked.jpg" alt="Binna Slipstream parked at night, 0 km/h" width="450">
+  <img src="docs/images/night-standby-cards.jpg" alt="Binna standby cards at night, 0 km/h" width="450">
+</p>
+
+Real-car night photos. Slipstream is an illustration, not live lanes, navigation, or a safety system. Horizon is a landscape.
 
 ## Getting started
 
@@ -20,7 +27,7 @@ Swipe horizontally to switch one dashboard at a time. Tap a dashboard to reveal 
 
 ## Experimental Tesla Bluetooth
 
-While parked, find your VIN under **Controls → Software**, enter it under **Settings → Speed source → Tesla**, and choose **Pair a new driver key** only if you do not already have one. Approve the request on the vehicle touchscreen with your physical key card, then tap **Connect**. Binna stores the VIN in local preferences and the key in the device Keychain. They are not sent to an Binna server.
+While parked, find your VIN under **Controls → Software**, enter it under **Settings → Speed source → Tesla**, and choose **Pair a new driver key** only if you do not already have one. Approve the request on the vehicle touchscreen with your physical key card, then tap **Connect**. Binna stores the VIN in local preferences and the key in the device Keychain. They are not sent to a Binna server.
 
 Pairing grants a **driver key**, not read-only access. Binna requests drive data and does not send driving controls. Disconnecting in Binna does not revoke the key; remove it under **Controls → Locks** on the vehicle touchscreen to revoke access. Use **Connect with existing key** to resume after intentionally disconnecting. Updating over the same bundle ID and signing team keeps app preferences and the existing key.
 
@@ -44,3 +51,17 @@ To rebuild the Slipstream Model Y and 911 Turbo sprites, get the corresponding G
 In Slipstream, swipe vertically while parked to change vehicles, or use the vehicle picker in Settings. Run `Tools/Yellow911.py /path/to/992.glb` with Blender Python to rebuild the yellow 911 rear sprite. The source GLB is linked in `ThirdPartyNotices.txt`.
 
 The `Preview/` captures are inputs to the [launch production scripts](Launch/Film/README.md), not a live gallery of the latest app. Keep ad hoc simulator captures outside the checkout.
+
+## Media
+
+[Launch media archive (original Apex branding) and rebuild instructions](Launch/Film/README.md)
+
+The film and poster use simulated readings.
+
+## Support
+
+If Binna is useful to you, you can [buy me a coffee](https://buymeacoffee.com/lewis1ove1ock).
+
+## License
+
+Binna is released under the [MIT License](LICENSE). Third-party artwork remains under the licenses listed in [ThirdPartyNotices.txt](ThirdPartyNotices.txt).
