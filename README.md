@@ -26,17 +26,20 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/night-rainbow-6kmh.jpg" alt="Binna Slipstream at night, 6 km/h, mounted in a Tesla" width="920">
+  <img src="docs/images/hero-model3-98kmh.jpg" alt="Binna Slipstream dashboard at 98 km/h in Drive, white Model 3 on Rainbow Road" width="920">
 </p>
 
 <p align="center">
-  <img src="docs/images/night-rainbow-parked.jpg" alt="Binna Slipstream parked at night, 0 km/h" width="450">
-  <img src="docs/images/night-standby-cards.jpg" alt="Binna standby cards at night, 0 km/h" width="450">
+  <img src="docs/images/demo-3d-skins.gif" alt="Binna Demo showing 3D vehicle switching and live speed on the Slipstream dashboard" width="920">
+</p>
+
+<p align="center">
+  <img src="docs/images/night-rainbow-6kmh.jpg" alt="Binna Slipstream at night, 6 km/h, mounted in a Tesla" width="920">
 </p>
 
 A native landscape iPhone dashboard with 10+ instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
 
-Real-car night photos. Slipstream is an illustration, not live lanes, navigation, or a safety system. Horizon is a landscape.
+Dashboard UI hero and demo, plus one real-car night photo. Slipstream is an illustration, not live lanes, navigation, or a safety system. Horizon is a landscape.
 
 ## Getting started
 
