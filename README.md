@@ -1,6 +1,6 @@
 # Binna — Tesla Dashboard for iPhone
 
-A native landscape iPhone dashboard with 13 instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
+A native landscape iPhone dashboard with 10+ instruments, designed for a mounted, unlocked iPhone in a Tesla Model 3/Y. **Binna is independent of Tesla.** Phone GPS works without vehicle pairing; Tesla Bluetooth telemetry is experimental.
 
 Join the TestFlight and App Store waitlist: [https://binna-waitlist.apps.grok.bot](https://binna-waitlist.apps.grok.bot)
 
@@ -57,10 +57,6 @@ The `Preview/` captures are inputs to the [launch production scripts](Launch/Fil
 [Launch media archive (original Apex branding) and rebuild instructions](Launch/Film/README.md)
 
 The film and poster use simulated readings.
-
-## Support
-
-If Binna is useful to you, you can [buy me a coffee](https://buymeacoffee.com/lewis1ove1ock).
 
 ## License
 
